@@ -51,6 +51,7 @@ finally:
 | `switch_group(group, policy)` | 切换运动 group |
 | `query_motion_control_state()` | 查询当前/目标 group 与是否正在切换 |
 | `switch_current_policy(policy)` | 切换当前 group 的 policy |
+| `query_policy_snapshot()` | 查询策略授权快照。1.2.0 的 Python 已提供；对应 ROS 服务从 1.2.1 开始 |
 | `set_velocity_smoothing(enabled)` | 开启或关闭速度平滑 |
 | `set_remote_velocity_control(enabled)` | 开启或关闭遥控速度控制 |
 | `send_velocity(x, y, yaw)` | 发送速度指令 |

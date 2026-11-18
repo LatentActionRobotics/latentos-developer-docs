@@ -54,6 +54,7 @@ const sidebars: SidebarsConfig = {
       items: [
         'integrate/cpp',
         'integrate/python',
+        'integrate/ros',
       ],
     },
     {
