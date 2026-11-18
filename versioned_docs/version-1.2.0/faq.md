@@ -21,6 +21,8 @@
 5. SDK 与目标机中间件版本是否配套
 6. 防火墙是否允许访问 TCP 7447
 
+客户接入时机器人应处于 `customer` 模式，连接地址是 `tls/<机器人IP>:7448`，并在 `client.yaml` 中配置 CA、客户端证书和私钥。此时检查 TLS `7448`。配置写法见 [连接机器人](./getting-started/connect.md#客户接入customer-模式)。
+
 ## `switch_group to 'locomotion' requires policy`
 
 `locomotion` / `motion_tracking` 必须带 policy；其它 group 不要传 policy。
