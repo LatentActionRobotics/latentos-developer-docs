@@ -74,7 +74,11 @@ latentos::sdk::power::PowerClient power(session);
 auto result = motion.SwitchGroup("stand", "");
 result = motion.SwitchGroup("locomotion", "default");
 result = motion.SwitchCurrentPolicy("policy2");
-motion.SendVelocity(0.1, 0.0, 0.0);
+auto acquired = motion.AcquireControl();
+if (acquired) {
+  motion.SendVelocity(0.1, 0.0, 0.0);
+  motion.ReleaseControl();
+}
 
 power.SubscribeBattery({});
 auto battery = power.GetLatestBattery();
@@ -92,8 +96,10 @@ if (battery && battery->power_state ==
 | `QueryMotionControlState()` | 查询当前/目标 group 与是否正在切换 |
 | `SwitchCurrentPolicy(policy)` | 切换当前 group 的 policy |
 | `SetVelocitySmoothing(enabled)` | 开启或关闭速度平滑 |
+| `IsVelocitySmoothing()` | 查询速度平滑是否开启 |
 | `SetRemoteVelocityControl(enabled)` | 开启或关闭遥控速度控制 |
-| `SendVelocity(x, y, yaw)` | 发送速度指令 |
+| `AcquireControl()` / `ReleaseControl()` | 申请 / 释放速度控制权 |
+| `SendVelocity(x, y, yaw)` | 发送速度指令；须先申请控制权 |
 
 电源侧常用 `SubscribeBattery` / `GetLatestBattery`；返回的 `BatteryStatus.power_state` 可判断整机处于充电、放电、未充电、已充满或未知状态。
 

@@ -6,11 +6,12 @@ sidebar_label: 连接与会话（Core）
 
 `core` 是所有业务模块的地基，提供连接配置、共享会话和整机健康状态读取：
 
-- **`safety::SafetyStatusClient`**：整机健康查询、订阅和故障提示事件，编入 core；见 [Safety Status](./robot-status.md)。
+- **`status::StatusClient`**：整机健康查询、订阅和故障提示事件，编入 core；见 [状态与故障](./robot-status.md)。
+- **`device::DeviceClient`**：查询设备标识、型号和软硬件版本。
 - **`SdkOptions`**：Echo client 配置路径、实例标识与重连间隔。
 - **`core::Session`**：持有连接配置，供 Motion、Telemetry、Power 等模块 Client 共享。
 
-业务应用通常不单独链接 Core，而是链接具体模块 target（如 `latentos::sdk_motion`），由它们自动引入 Core。只读取整机健康状态的应用可以直接链接 Core；无需独立的 safety 库。
+业务应用通常不单独链接 Core，而是链接具体模块 target（如 `latentos::sdk_motion`），由它们自动引入 Core。只读取整机健康状态的应用可以直接链接 Core。
 
 应用侧包含配置与 Session 头文件：
 
@@ -80,9 +81,32 @@ sdk::telemetry::TelemetryClient telemetry(session);
 
 配置文件不存在、不可读或内容无效时，构造过程可能抛出 `std::exception`。连接端点与 YAML 写法见 [连接机器人](../../getting-started/connect.md)。
 
+## device::DeviceClient
+
+头文件：`<latentos/sdk/core/device/device_client.h>`  
+命名空间：`latentos::sdk::device`
+
+查询机器人设备信息。统一 `Client` 提供同名方法 `QueryDeviceInfo()`。
+
+```cpp showLineNumbers
+latentos::sdk::device::DeviceClient device(session);
+auto result = device.QueryDeviceInfo(1000);
+if (result) {
+  std::cout << result.info->model << ' ' << result.info->software_version << '\n';
+}
+```
+
+| 方法 | 说明 |
+| --- | --- |
+| `QueryDeviceInfo(timeout_ms)` | 阻塞查询一次，默认超时 1000 ms |
+
+`DeviceInfo` 字段：`device_id`、`serial_number`、`model`、`robot_id`、`platform`、`software_version`、`hardware_version`。
+
+`QueryResult` 为真表示拿到完整设备信息。`QueryError` 可能为 `None`、`Timeout`、`Transport`、`Protocol`、`Rejected`。版本暂不可用时结果为假，`error` 为 `Rejected`，`info` 仍可能带有设备标识，但 `software_version` 可能为空。默认查询服务为 `latentos/device/info`。
+
 ## 相关文档
 
-- [Safety Status API](./robot-status.md)
+- [状态与故障](./robot-status.md)
 - [C++ SDK 指南](../../sdk/cpp.md)
 - [C++ API 总览](./index.md)
 - [连接机器人](../../getting-started/connect.md)

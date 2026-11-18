@@ -2,9 +2,9 @@
 sidebar_label: 状态与故障（Safety）
 ---
 
-# Safety Status API
+# 状态与故障
 
-读取整机健康状态与当前故障列表。公开入口是 `latentos::sdk::safety::SafetyStatusClient`，编入 `latentos_sdk_core`，链接 `latentos::sdk_core` 即可，无需独立库。
+读取整机健康状态与当前故障列表。公开入口是 `latentos::sdk::status::StatusClient`，编入 `latentos_sdk_core`，链接 `latentos::sdk_core` 即可，无需独立库。
 
 对外数据是 `health_state` 与 `faults[]`。默认通信 key：
 
@@ -20,7 +20,7 @@ sidebar_label: 状态与故障（Safety）
 
 ```cmake
 cmake_minimum_required(VERSION 3.20)
-project(safety_status_example LANGUAGES CXX)
+project(status_example LANGUAGES CXX)
 find_package(latentos_sdk_core CONFIG REQUIRED)
 add_executable(read_status read_status.cc)
 target_link_libraries(read_status PRIVATE latentos::sdk_core)
@@ -30,7 +30,7 @@ target_link_libraries(read_status PRIVATE latentos::sdk_core)
 
 ```cpp showLineNumbers
 #include <iostream>
-#include <latentos/sdk/core/safety/safety_status_client.h>
+#include <latentos/sdk/core/status/status_client.h>
 
 int main(int argc, char **argv) {
   if (argc != 2) {
@@ -41,14 +41,14 @@ int main(int argc, char **argv) {
     latentos::sdk::SdkOptions transport;
     transport.client_config_path = argv[1];
     latentos::sdk::core::Session session(transport);
-    latentos::sdk::safety::SafetyStatusClient client(session);
+    latentos::sdk::status::StatusClient client(session);
     const auto result = client.QueryStatus(1000);
     if (!result) {
       std::cerr << "query error=" << static_cast<int>(result.error)
                 << " service_result=" << result.service_result << '\n';
       return 1;
     }
-    using latentos::sdk::safety::ToString;
+    using latentos::sdk::status::ToString;
     std::cout << "health_state=" << ToString(result.status->health_state)
               << " faults=" << result.status->faults.size() << '\n';
     for (const auto &f : result.status->faults) {
@@ -87,7 +87,7 @@ if (const auto cached = client.GetLatestStatus()) {
   if (!cached->fresh) {
     std::cout << "状态已过期，仅供查看历史\n";
   } else {
-    using latentos::sdk::safety::ToString;
+    using latentos::sdk::status::ToString;
     std::cout << "health_state=" << ToString(cached->status.health_state)
               << " faults=" << cached->status.faults.size() << '\n';
   }
@@ -120,8 +120,8 @@ if (const auto cached = client.GetLatestStatus()) {
 
 ## API
 
-头文件：`<latentos/sdk/core/safety/safety_status_client.h>`（数据类型见同目录 `types.h`）  
-命名空间：`latentos::sdk::safety`
+头文件：`<latentos/sdk/core/status/status_client.h>`（数据类型见同目录 `types.h`）  
+命名空间：`latentos::sdk::status`
 
 | 方法 | 语义 |
 | --- | --- |
@@ -154,20 +154,6 @@ if (const auto cached = client.GetLatestStatus()) {
 4. `fresh == false` 时缓存只作历史；服务是否在线看周期状态，不要靠“有没有事件”判断。
 
 消费方式是应用侧轮询，SDK 不会在 Echo 线程里回调你的业务代码。
-
-## 示例程序
-
-安装包中的 `share/latentos_sdk_core/examples/safety_status` 提供 `read_status` 和 `watch_status`：
-
-```bash
-cmake -S /path/to/sdk/share/latentos_sdk_core/examples/safety_status -B build-status-examples \
-  -DCMAKE_PREFIX_PATH="/path/to/sdk;/path/to/runtime;/path/to/runtime/third_party"
-cmake --build build-status-examples -j4
-./build-status-examples/read_status /path/to/customer_echo.yaml
-./build-status-examples/watch_status /path/to/customer_echo.yaml 60
-```
-
-`watch_status` 持续观察指定秒数，Ctrl-C 可提前退出。状态变新鲜／过期、故障集合变化，或大约每秒会打印详情；断流时输出 `stream=stale`。退出码 0 只表示程序正常结束，不代表机器人健康。
 
 ## 相关文档
 

@@ -4,7 +4,7 @@ sidebar_label: 总览
 
 # C++ API Reference
 
-本参考对应 `latentos_sdk_cpp` **1.2.0**，只描述应用可使用的公开 C++ API。规范命名为：
+本参考对应 `latentos_sdk_cpp` **1.2.1**，只描述应用可使用的公开 C++ API。规范命名为：
 
 - 头文件：`<latentos/sdk/...>`
 - 命名空间：`latentos::sdk`
@@ -34,7 +34,7 @@ options.client_config_path = "config/echo/mode/client.yaml";
 latentos::sdk::Client client(std::move(options));
 ```
 
-整机健康状态通过 core 中独立的 `safety::SafetyStatusClient` 使用；见 [Safety Status](./robot-status.md)。其他模块中，电源和相机方法为避免重名，使用更完整的方法名：
+整机健康状态通过 core 中独立的 `status::StatusClient` 使用；见 [状态与故障](./robot-status.md)。其他模块中，电源和相机方法为避免重名，使用更完整的方法名：
 
 | 能力 | 统一 Client 方法 | 模块 Client 方法 |
 | --- | --- | --- |
@@ -57,8 +57,8 @@ latentos::sdk::power::PowerClient power(session);
 
 | 模块 | 类 | 参考 |
 | --- | --- | --- |
-| Core | `core::Session` | [Core](./core.md) |
-| Safety Status | `safety::SafetyStatusClient` | [Safety Status](./robot-status.md) |
+| Core | `core::Session`、`device::DeviceClient` | [Core](./core.md) |
+| 状态与故障 | `status::StatusClient` | [状态与故障](./robot-status.md) |
 | Motion | `motion::MotionClient` | [Motion](./motion.md) |
 | Power | `power::PowerClient` | [Power](./power.md) |
 | Telemetry | `telemetry::TelemetryClient` | [Telemetry](./telemetry.md) |
@@ -80,8 +80,9 @@ latentos::sdk::power::PowerClient power(session);
 | --- | --- |
 | 统一 Client | `<latentos/sdk/client.h>` |
 | Core | `<latentos/sdk/core/options.h>`、`<latentos/sdk/core/session.h>` |
-| Safety Status | `<latentos/sdk/core/safety/safety_status_client.h>`、`types.h` |
-| Motion | `<latentos/sdk/motion/motion_client.h>`、`result.h`、`codes.h` |
+| 设备信息 | `<latentos/sdk/core/device/device_client.h>`、`types.h` |
+| 状态与故障 | `<latentos/sdk/core/status/status_client.h>`、`types.h` |
+| Motion | `<latentos/sdk/motion/motion_client.h>`、`types.h`、`codes.h`、`control_authority.h` |
 | Power | `<latentos/sdk/power/power_client.h>` 及同目录数据类型头文件 |
 | Telemetry | `<latentos/sdk/telemetry/telemetry_client.h>`、`imu.h`、`gnss.h` |
 | Camera | `<latentos/sdk/camera/camera_client.h>` 及同目录数据类型头文件 |

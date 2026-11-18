@@ -21,7 +21,7 @@ CLIENT="$PWD/config/echo/mode/client.yaml"
 | [switch_group](./switch-group.md) | 切换运动 group |
 | [query_motion_state](./query-motion-state.md) | 查询当前运动控制状态（current/target group） |
 | [switch_policy](./switch-policy.md) | 在当前 group 内切换 policy |
-| [send_velocity](./send-velocity.md) | 发送 SE2 速度 |
+| [send_velocity](./send-velocity.md) | 申请控制权后发送 SE2 速度，结束时释放 |
 | [camera_*](./camera.md) | 查询相机能力、热控件、开/停推流与流参数（C++） |
 
 前五项 C++ 与 Python 同名示例的参数一致（`--client-config` 可选）。只读数据都成对提供 `get_*`（一次性）与 `subscribe_*`（持续）。相机示例目前仅有 C++。
@@ -68,7 +68,7 @@ python3 -c 'from latentos_sdk import Client'
 | `camera` | `camera_capabilities`、`camera_set_control`、`camera_set_stream`、`camera_set_stream_params` | 见 [相机控制](./camera.md) |
 | `nav` | `advertise_pointcloud` | 上报点云流地址 |
 
-典型上电后发速度：
+典型上电后发速度。`send_velocity` 示例会自行申请并释放速度控制权：
 
 ```text
 passive → stand → locomotion default → send_velocity

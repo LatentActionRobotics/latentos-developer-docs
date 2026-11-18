@@ -7,7 +7,7 @@ sidebar_label: 运动控制（Motion）
 `motion` 模块面向高层运动控制：
 
 - 切换 Group / Policy，查询运动状态与策略授权快照。
-- 启停速度平滑、遥控速度输入。
+- 申请和释放速度控制权，查询速度平滑开关，启停速度平滑和遥控速度输入。
 - 按控制周期发送 SE(2) 速度（`x`、`y` 为 m/s，`yaw` 为 rad/s）。
 
 操作真机前请确认当前 Group、控制权、速度范围和现场安全条件。
@@ -34,7 +34,7 @@ sidebar_label: 运动控制（Motion）
 | `default` | 综合地形 | `all_terrain` | 默认行走策略，适合平地和一般起伏地形 |
 | `policy1` | 相位模式 | `phase_gait` | 相位步态行走，节律更明确 |
 
-个别硬件可能没有 `policy1`。其它 locomotion 槽位（如高速、高台、匍匐等）以及 `motion_tracking`（如 `backflip`）因机型而异，以本机实际可用策略为准；可用 `QueryPolicyStatus()` 查看候选与已加载策略。
+个别硬件可能没有 `policy1`。其它 locomotion 槽位（如高速、高台、匍匐等）以及 `motion_tracking`（如 `backflip`）因机型而异，以本机实际可用策略为准；可用 `QueryPolicySnapshot()` 查看候选与已加载策略。
 
 **何时切 Group / Policy：**
 
@@ -53,12 +53,12 @@ locomotion → passive / sit_down / motion_tracking
 上电后走到可发速度：
 
 ```text
-passive → stand → locomotion default → SendVelocity
+passive → stand → locomotion default → AcquireControl → SendVelocity
 ```
 
 可用 `QueryMotionControlState` 查看 `current_group` / `target_group` / `is_transitioning`。
 
-应用侧至少包含 Session 与 Motion Client 头文件；结果与枚举类型头文件已由后者间接引入，需要单独使用时可再显式包含 `result.h` / `codes.h`：
+应用侧至少包含 Session 与 Motion Client 头文件；结果与枚举类型头文件已由后者间接引入，需要单独使用时可再显式包含 `types.h`、`codes.h` 或 `control_authority.h`：
 
 ```cpp
 #include <latentos/sdk/core/session.h>
@@ -83,13 +83,17 @@ CommandResult SwitchGroup(std::string target_group,
 CommandResult SwitchCurrentPolicy(std::string policy,
                                   CommandOptions options);
 MotionControlState QueryMotionControlState(QueryOptions options);
-PolicyStatus QueryPolicyStatus(QueryOptions options = {});
+PolicySnapshot QueryPolicySnapshot(QueryOptions options = {});
 CommandResult QueryPolicyOperation(std::string operation_id,
                                    CommandOptions options);
+bool IsVelocitySmoothing(int timeout_ms = 1000);
 CommandResult SetVelocitySmoothing(bool enabled, CommandOptions options);
 CommandResult SetRemoteVelocityControl(bool enabled,
                                        CommandOptions options = {},
                                        int remote = 2);
+ControlAuthorityResult QueryControlAuthority(int timeout_ms = 1000);
+ControlAuthorityResult AcquireControl(ControlAuthorityOptions options = {});
+ControlAuthorityResult ReleaseControl(ControlAuthorityOptions options = {});
 void SendVelocity(double x, double y, double yaw);
 std::string VelocityCandidateTopic() const;
 ```
@@ -103,14 +107,42 @@ std::string VelocityCandidateTopic() const;
 | `SwitchGroup` | 切换 Group；需要 Policy 的 Group 必须同时传入；无 Policy 的 Group（如 `stand`、`joint_test`）传空字符串 |
 | `SwitchCurrentPolicy` | 在当前 Group 内切换 Policy |
 | `QueryMotionControlState` | 查询当前/目标 Group 与是否正在切换 |
-| `QueryPolicyStatus` | 查询 MC 启动时采用的策略授权快照与候选/已加载策略 |
+| `QueryPolicySnapshot` | 查询 MC 启动时采用的策略授权快照与候选/已加载策略 |
 | `QueryPolicyOperation` | 使用 `operation_id` 查询异步 Policy 操作 |
+| `IsVelocitySmoothing` | 查询当前速度平滑开关 |
 | `SetVelocitySmoothing` | 启用或关闭速度平滑 |
 | `SetRemoteVelocityControl` | 启用或关闭遥控速度输入；`remote`：`1`=SBUS，`2`=F710（默认），`3`=两者 |
+| `QueryControlAuthority` | 查询当前速度控制者 |
+| `AcquireControl` | 申请速度控制权，成功后 SDK 自动续租 |
+| `ReleaseControl` | 释放本客户端的速度控制权 |
 | `SendVelocity` | 发送 SE(2) 速度：`x`、`y` 为 m/s，`yaw` 为 rad/s |
 | `VelocityCandidateTopic` | 返回速度 Publisher 的只读 Topic 元数据，不能用于修改发送目标 |
 
-`SendVelocity()` 应按控制周期持续调用。不要只判断 `CommandResult.ok`：命令成功通常至少要求 `ok && accepted`；需要同步完成的业务还应检查 `completed` 和 `operation_state`。
+`SendVelocity()` 必须在 `AcquireControl()` 成功之后、按控制周期持续调用。没有有效本地租约时抛出 `std::logic_error`。不要只判断 `CommandResult.ok`：命令成功通常至少要求 `ok && accepted`；需要同步完成的业务还应检查 `completed` 和 `operation_state`。
+
+`IsVelocitySmoothing()` 成功时返回平滑是否开启。超时、应答无效或被拒绝时抛出异常，不能把异常当成“平滑已关闭”。
+
+## 速度控制权
+
+头文件：`<latentos/sdk/motion/control_authority.h>`。`MotionClient`、统一 `Client` 和 `ControlAuthorityClient` 都提供查询、申请和释放。控制权只限制速度控制，不影响策略、姿态和关节命令。
+
+| 字段 / 类型 | 说明 |
+| --- | --- |
+| `ControlSource` | `None`、`Sbus`、`F710`、`Mavlink`、`Sdk` |
+| `ControlAuthorityOptions.timeout_ms` | 请求超时，默认 1000 ms |
+| `ControlAuthorityOptions.lease_ms` | 租约，默认 1800 ms，允许 600–10000 ms；SDK 自动续租 |
+| `ControlAuthorityOptions.request_id` | 可选。相同参数和相同非空 ID 重试时返回原操作结果 |
+| `state.source` | 当前控制来源 |
+| `state.session_id` | SDK 控制者 ID；其他来源为空 |
+| `state.owner_name` | 显示名，来自 `SdkOptions.instance_id` |
+| `state.is_self` | 当前控制者是否为本客户端 |
+| `state.command_active` | 是否有未超时的速度消息；不表示机器人正在运动 |
+| `state.lease_remaining_ms` | 租约剩余时间 |
+| `state.reason` | 当前状态说明 |
+
+`ControlAuthorityResult` 为真表示通信成功且带有状态。其他 SDK 已持有控制权，或 SBUS 正在发送速度时，申请返回 Busy。`ReleaseControl()` 只能释放本客户端的控制权。查询失败时没有有效状态，不能据此判断无人控制。
+
+获得控制权不代表已经满足运动所需的策略和健康条件。客户端析构会停止续租，机器人在租约到期后释放；需要立刻交出控制权时调用 `ReleaseControl()`。
 
 ## CommandOptions
 
@@ -166,9 +198,9 @@ std::string VelocityCandidateTopic() const;
 
 `MotionQueryResultCode` 包含 `Unknown`、`Ok`、`InvalidArgument`、`DecodeFailed`、`SchemaVersionUnsupported`、`InternalError`。
 
-## PolicyStatus
+## PolicySnapshot
 
-`QueryPolicyStatus()` 返回 MC 内存中的授权与策略快照。`ok=false` 表示查询失败，此时策略列表为空，不能解释为“没有授权策略”。
+`QueryPolicySnapshot()` 返回 MC 内存中的授权与策略快照。`ok=false` 表示查询失败，此时策略列表为空，不能解释为“没有授权策略”。
 
 | 字段 | 说明 |
 | --- | --- |
@@ -245,7 +277,7 @@ if (state.ok) {
 
 ### 发送速度
 
-先关闭可能冲突的遥控输入与平滑（按现场需要），再按周期发送：
+先关闭可能冲突的遥控输入与平滑（按现场需要），申请控制权后再按周期发送，结束时释放：
 
 ```cpp showLineNumbers
 if (!motion.SetRemoteVelocityControl(false, {}).accepted) {
@@ -254,11 +286,17 @@ if (!motion.SetRemoteVelocityControl(false, {}).accepted) {
 if (!motion.SetVelocitySmoothing(false, {}).accepted) {
   return;
 }
-
+auto acquired = motion.AcquireControl();
+if (!acquired) {
+  std::cerr << acquired.message << '\n';
+  return;
+}
 for (int i = 0; i < 10; ++i) {
   motion.SendVelocity(/*x=*/0.2, /*y=*/0.0, /*yaw=*/0.0);
   std::this_thread::sleep_for(std::chrono::milliseconds(50));
 }
+motion.SendVelocity(0.0, 0.0, 0.0);
+motion.ReleaseControl();
 ```
 
 完整使用流程见上文 [Group 与 Policy](#groups-and-policies) 与示例 `switch_group`、`switch_policy`、`query_motion_state`、`send_velocity`。

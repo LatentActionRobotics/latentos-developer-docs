@@ -34,7 +34,10 @@ try:
     result = client.switch_current_policy("policy2", CommandOptions(timeout_ms=1000))
     client.set_remote_velocity_control(False)
     client.set_velocity_smoothing(False)
-    client.send_velocity(0.1, 0.0, 0.0)
+    acquired = client.acquire_control()
+    if acquired:
+        client.send_velocity(0.1, 0.0, 0.0)
+        client.release_control()
 
     client.subscribe_battery()
     status = client.get_latest_battery()
@@ -52,8 +55,10 @@ finally:
 | `query_motion_control_state()` | 查询当前/目标 group 与是否正在切换 |
 | `switch_current_policy(policy)` | 切换当前 group 的 policy |
 | `set_velocity_smoothing(enabled)` | 开启或关闭速度平滑 |
+| `is_velocity_smoothing()` | 查询速度平滑是否开启 |
 | `set_remote_velocity_control(enabled)` | 开启或关闭遥控速度控制 |
-| `send_velocity(x, y, yaw)` | 发送速度指令 |
+| `acquire_control()` / `release_control()` | 申请 / 释放速度控制权 |
+| `send_velocity(x, y, yaw)` | 发送速度指令；须先申请控制权 |
 | `subscribe_battery(callback=None)` | 订阅电池；可传入回调 |
 | `get_latest_battery()` | 读取本地缓存的最新电池状态，包括 `power_state` |
 

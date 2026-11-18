@@ -7,7 +7,7 @@ sidebar_label: 电源与电池（Power）
 `power` 模块对接 PMU：
 
 - **读**：电源摘要、详细状态、当前活动电池、事件流。
-- **写**：开关电源轨/灯光、设置风扇转速、切换电池包、清除故障、查询固件版本。
+- **写**：开关电源轨/灯光、设置风扇转速、切换电池包、请求休眠、清除故障、查询固件版本。
 
 控制接口会直接影响真实硬件，操作前请确认目标与现场安全条件。
 
@@ -47,6 +47,7 @@ PowerControlResult SetPowerRail(PowerRail rail, bool on,
                                 PowerControlOptions options = {});
 PowerControlResult SwitchBatteryPack(BatteryPack pack,
                                      PowerControlOptions options = {});
+PowerControlResult RequestPowerSleep(PowerControlOptions options = {});
 PowerControlResult SetPowerLight(PowerLight light, bool on,
                                  PowerControlOptions options = {});
 PowerControlResult SetPowerFanSpeed(PowerFan fan, int percent,
@@ -66,6 +67,7 @@ PowerControlResult QueryPowerVersion(PowerControlOptions options = {});
 | `Unsubscribe*` | 停止对应订阅；本地已缓存值仍保留 |
 | `SetPowerRail` | 开关指定电源轨 |
 | `SwitchBatteryPack` | 切换活动电池包；接受后 MOS 状态见 `PowerStatus` |
+| `RequestPowerSleep` | 请求延时休眠。需要硬件接口处于稳定的 passive 模式，`force` 不能绕过该条件。`accepted` 表示 10 秒延时休眠命令已发出，不是设备已经确认休眠 |
 | `SetPowerLight` | 开关指定灯光 |
 | `SetPowerFanSpeed` | 设置风扇速度百分比（0–100） |
 | `ClearPowerFaults` | 清除当前故障 |
@@ -144,6 +146,7 @@ for (int waited_ms = 0; waited_ms < 5000; waited_ms += 50) {
 | `scram_active`、`fault_active`、`fault_summary` | 急停与故障摘要 |
 | `pack1_connected`、`pack2_connected`、`connected_pack_count` | 电池连接情况 |
 | `min_soc_percent`、`min_cell_voltage_v`、`max_temperature_c` | 关键电池安全指标 |
+| `cell_voltage_warn`、`cell_voltage_critical` | 单体电压告警与严重告警 |
 
 `PowerHealthLevel`：`Unknown`、`Ok`、`Warn`、`Fault`、`Stale`。
 

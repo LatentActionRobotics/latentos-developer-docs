@@ -1,6 +1,6 @@
 # 发送速度
 
-关闭遥控速度与速度平滑后，约 10Hz 发 10 帧 SE2 速度。一般先切到 `locomotion`。参数为 `x` `y` `yaw`。
+关闭遥控速度与速度平滑后，申请速度控制权，约 10Hz 发 10 帧 SE2 速度，结束时释放控制权。一般先切到 `locomotion`。参数为 `x` `y` `yaw`。示例自身完成申请和释放。
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
@@ -18,7 +18,11 @@ import TabItem from '@theme/TabItem';
 latentos::sdk::motion::MotionClient client(session);
 client.SetRemoteVelocityControl(false, {});
 client.SetVelocitySmoothing(false, {});
-client.SendVelocity(0.1, 0.0, 0.0);
+auto acquired = client.AcquireControl();
+if (acquired) {
+  client.SendVelocity(0.1, 0.0, 0.0);
+  client.ReleaseControl();
+}
 ```
 
   </TabItem>
@@ -38,7 +42,10 @@ client = Client(client_config_path=client_config)
 try:
     client.set_remote_velocity_control(False)
     client.set_velocity_smoothing(False)
-    client.send_velocity(0.1, 0.0, 0.0)
+    acquired = client.acquire_control()
+    if acquired:
+        client.send_velocity(0.1, 0.0, 0.0)
+        client.release_control()
 finally:
     client.close()
 ```

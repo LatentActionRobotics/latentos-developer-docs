@@ -50,8 +50,8 @@ cmake --build build -j
 
 | 模块 | CMake package / target | 主要能力 |
 | --- | --- | --- |
-| `core` | `latentos_sdk_core` / `latentos::sdk_core` | `SdkOptions`、连接会话、[Safety Status](../api/cpp/robot-status.md) |
-| `motion` | `latentos_sdk_motion` / `latentos::sdk_motion` | Group/Policy 切换、运动状态查询、SE(2) 速度 |
+| `core` | `latentos_sdk_core` / `latentos::sdk_core` | `SdkOptions`、连接会话、设备信息、[状态与故障](../api/cpp/robot-status.md) |
+| `motion` | `latentos_sdk_motion` / `latentos::sdk_motion` | Group/Policy 切换、运动状态查询、速度控制权、SE(2) 速度 |
 | `power` | `latentos_sdk_power` / `latentos::sdk_power` | 电池、PMU 状态/事件及电源控制 |
 | `telemetry` | `latentos_sdk_telemetry` / `latentos::sdk_telemetry` | IMU、GNSS 状态 |
 | `camera` | `latentos_sdk_camera` / `latentos::sdk_camera` | 相机能力、控制、推流及参数设置 |
@@ -150,7 +150,7 @@ if (battery && battery->ok && !battery->stale) {
 
 ### 持续发送与异步状态
 
-- `SendVelocity()` 是实时速度输入，应按照控制周期持续发送；只调用一次不能替代持续控制。
+- `SendVelocity()` 是实时速度输入。先 `AcquireControl()` 成功，再按控制周期持续发送；只调用一次不能替代持续控制。结束任务时调用 `ReleaseControl()`。
 - `SendJointCommand()` 是绕过运动控制仲裁的底层指令，只能在确认机器狗已进入直接关节控制模式后使用。
 - `AdvertisePointCloudStream()` 应周期调用，例如 1 Hz，使后加入或重连的接收端能获得有效端点。
 - 相机设置接口返回 `seq`。应用应订阅对应的状态接口，用相同 `seq` 关联异步执行结果。
@@ -167,9 +167,12 @@ if (battery && battery->ok && !battery->stale) {
 | `SwitchCurrentPolicy(policy, options)` | 在当前 Group 内切换 Policy |
 | `QueryMotionControlState(options)` | 查询当前/目标 Group 与切换状态 |
 | `QueryPolicyOperation(operation_id, options)` | 查询异步 Policy 操作进度 |
+| `IsVelocitySmoothing(timeout_ms)` | 查询速度平滑是否开启 |
 | `SetVelocitySmoothing(enabled, options)` | 设置速度平滑 |
 | `SetRemoteVelocityControl(enabled, options)` | 设置遥控速度控制 |
-| `SendVelocity(x, y, yaw)` | 发送 SE(2) 速度，单位分别为 m/s、m/s、rad/s |
+| `QueryControlAuthority(timeout_ms)` | 查询当前速度控制者 |
+| `AcquireControl(options)` / `ReleaseControl(options)` | 申请 / 释放速度控制权 |
+| `SendVelocity(x, y, yaw)` | 发送 SE(2) 速度，单位分别为 m/s、m/s、rad/s。须先申请控制权 |
 | `VelocityCandidateTopic()` | 获取速度 Publisher 使用的只读 Topic 元数据 |
 
 Group、Policy 规则见 [Motion API：Group 与 Policy](../api/cpp/motion.md#groups-and-policies)。
@@ -211,6 +214,7 @@ Group、Policy 规则见 [Motion API：Group 与 Policy](../api/cpp/motion.md#gr
 | `SetPowerRail()` | 开关指定电源轨 |
 | `SetPowerLight()` | 开关指定灯光 |
 | `SetPowerFanSpeed()` | 设置风扇速度百分比 |
+| `RequestPowerSleep()` | 在 passive 模式下请求延时休眠 |
 | `ClearPowerFaults()` | 清除当前故障 |
 | `QueryPowerVersion()` | 查询 PMU 固件版本 |
 
