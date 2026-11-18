@@ -1,162 +1,163 @@
 ---
-sidebar_label: 状态与故障（Safety）
+sidebar_label: 整机状态（Status）
 ---
 
-# 状态与故障
+# 整机状态 API
 
-读取整机健康状态与当前故障列表。公开入口是 `latentos::sdk::status::StatusClient`，编入 `latentos_sdk_core`，链接 `latentos::sdk_core` 即可，无需独立库。
+## 模块信息
 
-对外数据是 `health_state` 与 `faults[]`。默认通信 key：
-
-| 用途 | key |
+| 项目 | 内容 |
 | --- | --- |
-| 周期状态 | `latentos/safety/status` |
-| 一次查询 | `latentos/safety/query_status` |
-| 变化提示（可选） | `latentos/safety/event` |
+| 所属模块 | `core` |
+| 客户端头文件 | `<latentos/sdk/core/status/status_client.h>` |
+| 数据与辅助头文件 | `<latentos/sdk/core/status/types.h>`<br />`<latentos/sdk/core/status/codes.h>` |
+| 客户端命名空间 | `latentos::sdk::status` |
+| 类 | `latentos::sdk::status::StatusClient` |
+| 数据类型命名空间 | `latentos::sdk::status` |
+| CMake package | `latentos_sdk_core` |
+| 链接 target | `latentos::sdk_core` |
 
-## 在客户工程中使用
+## 公开接口
 
-头文件随 core 安装。安装前缀设置见 [C++ SDK 指南](../../sdk/cpp.md)。
+参数默认值直接标在接口声明中；没有默认值的参数需要显式传入。
 
-```cmake
-cmake_minimum_required(VERSION 3.20)
-project(status_example LANGUAGES CXX)
-find_package(latentos_sdk_core CONFIG REQUIRED)
-add_executable(read_status read_status.cc)
-target_link_libraries(read_status PRIVATE latentos::sdk_core)
-```
+| 接口与参数 | 返回类型 | 说明 |
+| --- | --- | --- |
+| `StatusClient(core::Session &session, Options options = {})` | — | 使用共享 Session 构造客户端 |
+| `QueryStatus(int timeout_ms = 1000)` | `QueryResult` | 主动查询完整健康状态与故障列表，不更新订阅缓存 |
+| `SubscribeStatus()` | `void` | 开始状态订阅 |
+| `UnsubscribeStatus()` | `void` | 停止状态订阅，保留最后缓存 |
+| `GetLatestStatus() const` | `std::optional<CachedStatus>` | 读取本地状态缓存，不发网络请求 |
+| `SubscribeEvents()` | `void` | 开始故障提示事件订阅，不回放已有活动故障 |
+| `UnsubscribeEvents()` | `void` | 停止事件订阅，保留未读取队列 |
+| `DrainEvents()` | `EventBatch` | 取走当前提示事件队列 |
 
-将以下代码保存为 `read_status.cc`：
+### 辅助函数
 
-```cpp showLineNumbers
-#include <iostream>
-#include <latentos/sdk/core/status/status_client.h>
+| 接口与参数 | 返回类型 | 说明 |
+| --- | --- | --- |
+| `ToString(HealthState state)` | `const char *` | 将枚举转换为显示字符串 |
+| `ToString(FaultLevel level)` | `const char *` | 将枚举转换为显示字符串 |
+| `ToString(EventState state)` | `const char *` | 将枚举转换为显示字符串 |
 
-int main(int argc, char **argv) {
-  if (argc != 2) {
-    std::cerr << "Usage: read_status ECHO_CONFIG\n";
-    return 2;
-  }
-  try {
-    latentos::sdk::SdkOptions transport;
-    transport.client_config_path = argv[1];
-    latentos::sdk::core::Session session(transport);
-    latentos::sdk::status::StatusClient client(session);
-    const auto result = client.QueryStatus(1000);
-    if (!result) {
-      std::cerr << "query error=" << static_cast<int>(result.error)
-                << " service_result=" << result.service_result << '\n';
-      return 1;
-    }
-    using latentos::sdk::status::ToString;
-    std::cout << "health_state=" << ToString(result.status->health_state)
-              << " faults=" << result.status->faults.size() << '\n';
-    for (const auto &f : result.status->faults) {
-      std::cout << "  fault key=" << f.event_key << " source=" << f.source_id
-                << " level=" << ToString(f.level) << " msg=" << f.message
-                << '\n';
-    }
-    // Successful query is not a claim that the robot is healthy.
-    return 0;
-  } catch (const std::exception &e) {
-    std::cerr << e.what() << '\n';
-    return 1;
-  }
-}
-```
+## 结构体
 
-构建：
+### Options
 
-```bash
-cmake -S . -B build \
-  -DCMAKE_PREFIX_PATH="/data/latentos/sdk_cpp;/data/latentos/sdk_runtime;/data/latentos/sdk_runtime/third_party"
-cmake --build build -j
-./build/read_status /path/to/echo/client.yaml
-```
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `status_topic` | `std::string` | 整机状态 Topic，默认 latentos/safety/status |
+| `query_service` | `std::string` | 整机状态查询服务，默认 latentos/safety/query_status |
+| `event_topic` | `std::string` | 整机事件 Topic，默认 latentos/safety/event |
+| `freshness_timeout_ms` | `int` | 状态接收新鲜度阈值，默认 3000 ms |
+| `connect_timeout_ms` | `int` | 连接等待超时，默认 1000 ms |
+| `event_capacity` | `std::size_t` | 提示事件队列容量，默认 128 |
 
-Echo 配置见 [连接机器人](../../getting-started/connect.md)。查询成功只表示拿到了结构合法的快照，不代表整机健康。
+### QueryResult
 
-## 持续读取状态
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `error` | `QueryError` | 查询或调用错误；None 表示无错误 |
+| `service_result` | `int` | 机端服务返回的结果码 |
+| `message` | `std::string` | 可读状态或错误说明 |
+| `status` | `std::optional<RobotStatus>` | 查询返回的可选完整整机状态 |
 
-调用一次 `SubscribeStatus()`，之后按应用刷新频率读本地缓存。完整故障表以状态订阅或查询为准；事件只适合做提示，不能用来拼出当前故障列表：
+### RobotStatus
 
-```cpp showLineNumbers
-client.SubscribeStatus();
-// client.SubscribeEvents();  // 可选：UI 提示
-if (const auto cached = client.GetLatestStatus()) {
-  if (!cached->fresh) {
-    std::cout << "状态已过期，仅供查看历史\n";
-  } else {
-    using latentos::sdk::status::ToString;
-    std::cout << "health_state=" << ToString(cached->status.health_state)
-              << " faults=" << cached->status.faults.size() << '\n';
-  }
-}
-// 不再需要时：client.UnsubscribeStatus();
-```
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `health_state` | `HealthState` | 整机健康状态 |
+| `faults` | `std::vector<Fault>` | 当前完整故障列表 |
 
-`fresh` 表示最近一次合法状态是否仍在新鲜度窗口内（默认 3000 ms）。过期缓存不要当作当前可控制依据。连续控制不要每帧阻塞调用 `QueryStatus`。
+### Fault
 
-## 解读健康与故障
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `event_key` | `std::string` | 故障事件标识 |
+| `source_id` | `std::string` | 故障来源标识 |
+| `level` | `FaultLevel` | 故障级别 |
+| `message` | `std::string` | 可读状态或错误说明 |
 
-| 信息 | 用途 |
+### CachedStatus
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `status` | `RobotStatus` | 完整整机状态 |
+| `receive_age_ms` | `std::int64_t` | 本地接收年龄，ms；初始为 -1 |
+| `fresh` | `bool` | 是否在当前订阅中近期收到合法消息 |
+| `invalid_messages` | `std::uint64_t` | 客户端生命周期内状态 Topic 非法消息累计数 |
+
+### StatusEvent
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `state` | `EventState` | 事件状态 |
+| `fault` | `Fault` | 事件关联的故障详情 |
+
+### EventBatch
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `events` | `std::vector<StatusEvent>` | 本批取出的提示事件 |
+| `overflowed` | `bool` | 自上次 DrainEvents 后是否发生队列溢出 |
+| `dropped_events` | `std::uint64_t` | 客户端生命周期内丢弃事件累计数 |
+| `invalid_messages` | `std::uint64_t` | 客户端生命周期内事件 Topic 非法消息累计数 |
+
+## 枚举
+
+### HealthState
+
+| 枚举值 | 数值 | 说明 |
+| --- | --- | --- |
+| `Unknown` | `0` | 未知或未设置 |
+| `Normal` | `1` | 正常 |
+| `Warning` | `2` | 警告 |
+| `Restricted` | `3` | 受限 |
+| `Fault` | `4` | 故障 |
+| `RecoveryPending` | `5` | 等待恢复 |
+
+### FaultLevel
+
+| 枚举值 | 数值 | 说明 |
+| --- | --- | --- |
+| `Unknown` | `0` | 未知或未设置 |
+| `Warning` | `1` | 警告 |
+| `Restricted` | `2` | 受限 |
+| `Fault` | `3` | 故障 |
+
+### EventState
+
+| 枚举值 | 数值 | 说明 |
+| --- | --- | --- |
+| `Unknown` | `0` | 未知或未设置 |
+| `Active` | `1` | 故障激活 |
+| `Clear` | `2` | 故障解除 |
+| `Stale` | `3` | 状态过期 |
+
+### QueryError
+
+| 枚举值 | 数值 | 说明 |
+| --- | --- | --- |
+| `None` | `0` | 无错误 |
+| `Timeout` | `1` | 请求超时 |
+| `Transport` | `2` | 传输失败 |
+| `Protocol` | `3` | 协议或消息解析错误 |
+| `Rejected` | `4` | 请求被拒绝 |
+
+## 使用约定
+
+| 项目 | 约定 |
 | --- | --- |
-| `health_state` | 整机健康档：`Unknown` / `Normal` / `Warning` / `Restricted` / `Fault` / `RecoveryPending` |
-| `faults[].event_key` | 故障类型键（如 `system.cpu_temperature_high`、`power.battery_critical`） |
-| `faults[].source_id` | 对象标识（关节名、温区等；整机级可空） |
-| `faults[].level` | 该项策略影响：`Warning` / `Restricted` / `Fault` |
-| `faults[].message` | 可读说明 |
-| `receive_age_ms` / `fresh` | 本地接收年龄，以及是否仍新鲜 |
-
-可用 `ToString(HealthState|FaultLevel|EventState)` 得到稳定英文字符串（如 `Warning`），便于日志和界面。
-
-| `health_state` | 应用侧含义 |
-| --- | --- |
-| `Normal` / `Warning` 且 `fresh` | 普通运动控制的基础条件可能满足；仍须检查模式、控制权和命令结果 |
-| `Restricted` / `Fault` / `RecoveryPending` | 遵守机端门禁；不要假定受影响的控制会生效 |
-| `Unknown` 或过期 | 不当作正常；可查询或等待新鲜状态 |
-
-`RecoveryPending` 且 `faults` 为空是合法快照。拿到状态成功不等于运动命令已被接受。
-
-## API
-
-头文件：`<latentos/sdk/core/status/status_client.h>`（数据类型见同目录 `types.h`）  
-命名空间：`latentos::sdk::status`
-
-| 方法 | 语义 |
-| --- | --- |
-| `QueryStatus(timeout_ms)` | 阻塞查询一次；成功也不更新订阅缓存 |
-| `SubscribeStatus` / `UnsubscribeStatus` | 订／退状态；退订后保留缓存，但 `fresh=false` |
-| `GetLatestStatus` | 读缓存、年龄、`fresh`；不发网络 |
-| `SubscribeEvents` / `UnsubscribeEvents` | 订／退变化提示（可选） |
-| `DrainEvents` | 取走有界提示队列；不要用它重建完整 `faults` |
-
-`Options` 默认：
-
-| 字段 | 默认 |
-| --- | --- |
-| `status_topic` | `latentos/safety/status` |
-| `query_service` | `latentos/safety/query_status` |
-| `event_topic` | `latentos/safety/event` |
-| `freshness_timeout_ms` | `3000` |
-| `connect_timeout_ms` | `1000` |
-| `event_capacity` | `128`（可配 1–4096） |
-
-构造不会自动订阅或查询。创建 Session 本身也不会启动状态端点。生命周期操作请串行调用，不要与析构并发。
-
-`QueryResult` 为真只表示取得合法快照。`QueryError` 可能为 `None`、`Timeout`、`Transport`、`Protocol`、`Rejected`；服务非 OK 时保留 `service_result`。
-
-## 怎么用状态和事件
-
-1. 需要当前完整视图：先 `SubscribeStatus`，再读 `GetLatestStatus`；或直接 `QueryStatus`。用返回的 `health_state` 与整份 `faults` 替换本地业务视图。
-2. 需要 UI 边沿提示：再订 `SubscribeEvents`，用 `DrainEvents` 取变化。订阅事件时**不会**重放已经存在的 ACTIVE 故障；只订事件会漏掉当前故障。
-3. 事件队列满时会丢最旧并置 `overflowed`；之后仍以状态 Topic 或 `QueryStatus` 为准。
-4. `fresh == false` 时缓存只作历史；服务是否在线看周期状态，不要靠“有没有事件”判断。
-
-消费方式是应用侧轮询，SDK 不会在 Echo 线程里回调你的业务代码。
+| 结果判断 | 使用 `if (result)` 判断查询成功，要求无错误且 status 有值；成功不等于健康 |
+| 查询与缓存 | QueryStatus 不刷新订阅缓存；持续读取使用 SubscribeStatus 和 GetLatestStatus |
+| 新鲜度 | 首条合法消息前缓存为空；退订保留缓存但 fresh=false，重新订阅后需收到新合法消息才恢复 |
+| 事件边界 | 事件不回放已有活动故障，不能用于重建故障表；以完整状态为准 |
+| 队列与统计 | DrainEvents 取走队列并清除本批 overflowed；队列满丢弃最旧事件，累计统计不清零；状态和事件错误分开计数 |
 
 ## 相关文档
 
-- [Core](./core.md)
-- [C++ SDK 指南](../../sdk/cpp.md)
-- [C++ API 总览](./index.md)
+| 文档 | 用途 |
+| --- | --- |
+| [C++ 工程接入](../../integrate/cpp.md) | 配置和链接 SDK |
+| [功能指南](../../examples/robot-status.md) | 使用流程与示例命令 |
+| [C++ 总览](./index.md) | 模块入口与统一 Client 差异 |

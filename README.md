@@ -24,7 +24,7 @@ npm run build
 npm run serve   # 可选，预览 build/
 ```
 
-文档有版本。导航栏可在已发布的 1.2.0、1.1.0 和未发布的 1.2.1 之间切换，默认打开 1.2.0。发布流程见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
+文档有版本。导航栏可在已发布的 1.2.1、1.2.0、1.1.0 和未发布的 1.3.0 之间切换，默认打开 1.2.1。发布流程见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 
 ## 贡献
 

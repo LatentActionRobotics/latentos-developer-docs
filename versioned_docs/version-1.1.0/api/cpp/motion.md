@@ -12,9 +12,7 @@ sidebar_label: 运动控制（Motion）
 
 操作真机前请确认当前 Group、控制权、速度范围和现场安全条件。
 
-<a id="groups-and-policies"></a>
-
-## Group 与 Policy
+## Group 与 Policy {/* #groups-and-policies */}
 
 **Group** 是运动控制的运行态（如站立、行走）；**Policy** 是挂在需要策略推理的 Group 下的运行时槽位。切换命令必须使用目标机上真实存在、且当前规则允许切到的名字。
 

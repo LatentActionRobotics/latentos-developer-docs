@@ -1,94 +1,57 @@
 ---
-sidebar_label: 总览
+sidebar_label: C++ 总览
 ---
 
-# C++ API Reference
+# C++ API 参考
 
-本参考对应 `latentos_sdk_cpp` **1.2.1**，只描述应用可使用的公开 C++ API。规范命名为：
+文档中的接口声明以 `latentos_sdk_cpp/include/latentos/sdk` 公开头文件为依据；使用流程见[功能指南](../../examples/index.md)，构建方式见[C++ 工程接入](../../integrate/cpp.md)。
 
-- 头文件：`<latentos/sdk/...>`
-- 命名空间：`latentos::sdk`
-- CMake package：`latentos_sdk`、`latentos_sdk_<module>`
-- CMake target：`latentos::sdk`、`latentos::sdk_<module>`
+规范头文件为 `<latentos/sdk/...>`，命名空间为 `latentos::sdk`，模块包为 `latentos_sdk_<module>`，target 为 `latentos::sdk_<module>`。
 
-快速了解安装布局和调用方式，请先阅读 [C++ SDK 指南](../../sdk/cpp.md)。各模块页按同一结构组织：模块说明 → 头文件 / CMake → 方法表 → 数据类型 → 调用示例。
-
-## 选择入口
-
-### 统一 Client
-
-完整模块交付提供 `latentos::sdk::Client`，适合希望用一个对象访问全部能力的应用。CMake 中链接聚合包：
-
-```cmake
-find_package(latentos_sdk CONFIG REQUIRED)
-target_link_libraries(my_app PRIVATE latentos::sdk)
-```
-
-构造时传入 `SdkOptions`（至少设置 Echo client YAML）：
-
-```cpp showLineNumbers
-#include <latentos/sdk/client.h>
-
-latentos::sdk::SdkOptions options;
-options.client_config_path = "config/echo/mode/client.yaml";
-latentos::sdk::Client client(std::move(options));
-```
-
-整机健康状态通过 core 中独立的 `status::StatusClient` 使用；见 [状态与故障](./robot-status.md)。其他模块中，电源和相机方法为避免重名，使用更完整的方法名：
-
-| 能力 | 统一 Client 方法 | 模块 Client 方法 |
+| 模块 | 入口类 | 参考 |
 | --- | --- | --- |
-| PMU 状态 | `SubscribePowerStatus` / `GetLatestPowerStatus` | `SubscribeStatus` / `GetLatestStatus` |
-| PMU 事件 | `SubscribePowerEvent` / `GetLatestPowerEvent` | `SubscribeEvent` / `GetLatestEvent` |
-| 相机能力 | `QueryCameraCapabilities` | `QueryCapabilities` |
-| 相机控件 | `SetCameraControl` | `SetControl` |
-| 相机推流 | `SendCameraStreamCommand` | `SendStreamCommand` |
-| 相机推流参数 | `SetCameraStreamParams` | `SetStreamParams` |
+| core | `core::Session` | [连接与配置](./core.md) |
+| core | `device::DeviceClient` | [设备信息](./device-info.md) |
+| core | `status::StatusClient` | [整机状态](./robot-status.md) |
+| motion | `motion::MotionClient` | [运动控制](./motion.md)、[速度控制权](./control-authority.md) |
+| telemetry | `telemetry::TelemetryClient` | [传感器](./telemetry.md) |
+| power | `power::PowerClient` | [电源与电池](./power.md) |
+| camera | `camera::CameraClient` | [相机](./camera.md) |
+| low_level | `low_level::LowLevelClient` | [关节](./low-level.md) |
+| nav | `nav::NavClient` | [点云端点](./nav.md) |
 
-### 模块 Client
+完整模块交付提供 `<latentos/sdk/client.h>` / `latentos::sdk::Client`，链接 `latentos_sdk` / `latentos::sdk`。裁剪交付采用 Session + 模块 Client，详见[会话与 Client](../../integrate/session.md)。
 
-模块 Client 可按已安装模块单独使用。一个 `core::Session` 可共享给多个模块：
+## 统一 Client 中的命名差异
 
-```cpp showLineNumbers
-latentos::sdk::core::Session session(std::move(options));
-latentos::sdk::motion::MotionClient motion(session);
-latentos::sdk::power::PowerClient power(session);
-```
+按当前公开头文件，以下 **14 个方法**在统一 Client 与模块 Client 中名称不同。其余双方都提供的方法名称相同；方法的默认参数和可用接口仍需分别查阅对应声明。
 
-| 模块 | 类 | 参考 |
+| 模块 Client | 统一 Client 方法 | 模块 Client 方法 |
 | --- | --- | --- |
-| Core | `core::Session`、`device::DeviceClient` | [Core](./core.md) |
-| 状态与故障 | `status::StatusClient` | [状态与故障](./robot-status.md) |
-| Motion | `motion::MotionClient` | [Motion](./motion.md) |
-| Power | `power::PowerClient` | [Power](./power.md) |
-| Telemetry | `telemetry::TelemetryClient` | [Telemetry](./telemetry.md) |
-| Camera | `camera::CameraClient` | [Camera](./camera.md) |
-| Low Level | `low_level::LowLevelClient` | [Low Level](./low-level.md) |
-| 导航与点云（Nav） | `nav::NavClient` | [导航与点云（Nav）](./nav.md) |
+| `PowerClient` | `SubscribePowerStatus` | `SubscribeStatus` |
+| `PowerClient` | `GetLatestPowerStatus` | `GetLatestStatus` |
+| `PowerClient` | `SubscribePowerEvent` | `SubscribeEvent` |
+| `PowerClient` | `GetLatestPowerEvent` | `GetLatestEvent` |
+| `CameraClient` | `QueryCameraCapabilities` | `QueryCapabilities` |
+| `CameraClient` | `SetCameraControl` | `SetControl` |
+| `CameraClient` | `SubscribeCameraControlStatus` | `SubscribeControlStatus` |
+| `CameraClient` | `GetLatestCameraControlStatus` | `GetLatestControlStatus` |
+| `CameraClient` | `SendCameraStreamCommand` | `SendStreamCommand` |
+| `CameraClient` | `SubscribeCameraStreamStatus` | `SubscribeStreamStatus` |
+| `CameraClient` | `GetLatestCameraStreamStatus` | `GetLatestStreamStatus` |
+| `CameraClient` | `SetCameraStreamParams` | `SetStreamParams` |
+| `CameraClient` | `SubscribeCameraStreamParamsStatus` | `SubscribeStreamParamsStatus` |
+| `CameraClient` | `GetLatestCameraStreamParamsStatus` | `GetLatestStreamParamsStatus` |
 
-## 通用约定
+## 模块 Client 独有的退订方法
 
-- 请求/回复接口会等待回复或超时；通过对应 Options 的 `timeout_ms` 调整超时。
-- `ok` 表示通信和回复解析是否成功，不等于目标端接受或完成操作。
-- `Subscribe*()` 启动订阅；`GetLatest*()` 只读取本地缓存，第一帧到达前返回空值。
-- `ToString(enum_value)` 可将公开枚举转为适合日志和界面展示的字符串。
-- Session 和模块 Client 应在订阅、回调及请求期间保持存活。
+以下方法由模块 Client 提供，统一 Client 当前未公开对应入口。需要单独停止某类数据订阅时，使用相应模块 Client。
 
-## 头文件索引
-
-| 内容 | 头文件 |
+| 模块 | 仅模块 Client 提供的方法 |
 | --- | --- |
-| 统一 Client | `<latentos/sdk/client.h>` |
-| Core | `<latentos/sdk/core/options.h>`、`<latentos/sdk/core/session.h>` |
-| 设备信息 | `<latentos/sdk/core/device/device_client.h>`、`types.h` |
-| 状态与故障 | `<latentos/sdk/core/status/status_client.h>`、`types.h` |
-| Motion | `<latentos/sdk/motion/motion_client.h>`、`types.h`、`codes.h`、`control_authority.h` |
-| Power | `<latentos/sdk/power/power_client.h>` 及同目录数据类型头文件 |
-| Telemetry | `<latentos/sdk/telemetry/telemetry_client.h>`、`imu.h`、`gnss.h` |
-| Camera | `<latentos/sdk/camera/camera_client.h>` 及同目录数据类型头文件 |
-| Low Level | `<latentos/sdk/low_level/low_level_client.h>`、`joint_state.h`、`joint_command.h` |
-| 导航与点云（Nav） | `<latentos/sdk/nav/nav_client.h>` |
+| telemetry | `UnsubscribeImu`、`UnsubscribeGnss` |
+| power | `UnsubscribeSummary`、`UnsubscribeStatus`、`UnsubscribeBattery`、`UnsubscribeEvent` |
+| camera | `UnsubscribeControlStatus`、`UnsubscribeStreamStatus`、`UnsubscribeStreamParamsStatus` |
+| low_level | `UnsubscribeJointState` |
 
-## 兼容说明
-
-自 1.1 起，规范名为 `latentos::sdk` / `<latentos/sdk/...>`；仍保留 1.0.x 的 `high_level` 旧名称供已有源码重新编译。API Reference 只展示规范名称，新工程不要继续使用 `high_level`。旧二进制程序不保证可直接替换为新版动态库。
+各公开结构体按“字段、类型、说明”逐项列在对应模块页面；Python 使用相同数据字段，见[Python API 索引](../python.md)。ROS 消息与服务的对应关系见[ROS 2 接口参考](../ros2.md)。

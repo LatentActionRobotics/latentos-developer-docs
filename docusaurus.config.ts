@@ -46,18 +46,28 @@ const config: Config = {
           // versions.json 第一项是已发布的默认版本。docs/ 是下一版（未发布）。
           versions: {
             current: {
-              label: '1.2.1',
+              label: '1.3.0',
               path: 'next',
               banner: 'unreleased',
               noIndex: true,
             },
+            '1.2.1': {
+              label: '1.2.1',
+              path: '',
+              banner: 'none',
+              badge: false,
+            },
             '1.2.0': {
               label: '1.2.0',
+              path: '1.2.0',
               banner: 'none',
+              badge: false,
             },
             '1.1.0': {
               label: '1.1.0',
+              path: '1.1.0',
               banner: 'none',
+              badge: false,
             },
           },
         },

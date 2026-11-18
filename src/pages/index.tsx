@@ -4,13 +4,15 @@ import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
-import HomepageFeatures from '@site/src/components/HomepageFeatures';
+import HomepageFeatures, {useHomepageTopicsVersion} from '@site/src/components/HomepageFeatures';
 import Heading from '@theme/Heading';
 
 import styles from './index.module.css';
 
 function HomepageHeader() {
   const {siteConfig} = useDocusaurusContext();
+  const version = useHomepageTopicsVersion();
+  const sdkPath = version.docs.find((doc) => doc.id === 'intro')!.path;
   return (
     <header className={clsx('hero hero--primary', styles.heroBanner)}>
       <div className={clsx('container', styles.heroInner)}>
@@ -22,7 +24,7 @@ function HomepageHeader() {
           <div className={styles.buttons}>
             <Link
               className="button button--secondary button--lg"
-              to="/intro">
+              to={sdkPath}>
               开始阅读文档
             </Link>
           </div>
@@ -43,7 +45,7 @@ export default function Home(): ReactNode {
   return (
     <Layout
       title={siteConfig.title}
-      description="LatentOS SDK 使用文档">
+      description="LatentOS 开发者文档：产品介绍、遥控器操作指南、SDK 和选装设备。">
       <HomepageHeader />
       <main>
         <HomepageFeatures />

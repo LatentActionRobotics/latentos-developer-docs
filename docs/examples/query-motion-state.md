@@ -1,56 +1,53 @@
-# 查询运动控制状态
-
-查询当前运动控制状态。`current_group` 表示当前 group（如 `stand` / `sit_down` / `passive`）；切换过程中还可看 `target_group` 与 `is_transitioning`。Group 名称含义见 [Motion API：Group 与 Policy](../api/cpp/motion.md#groups-and-policies)。
-
-用法：`query_motion_state [--client-config PATH]`
-
-底层 API 为 `query_motion_control_state` / `QueryMotionControlState`。
-
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-<Tabs groupId="sdk-lang">
-  <TabItem value="cpp" label="C++" default>
+# 查询运动状态
 
+查询当前与目标 Group 及切换状态。查询成功不代表机器人已经到达目标模式。
+
+先完成[示例环境准备](./index.md)。原生示例从 `latentos_sdk_example` 根目录运行，`$CLIENT` 为连接配置绝对路径；ROS 示例需保持驱动运行。
+
+## query_motion_state
+
+查询当前运动控制状态。`current_group` 表示当前 group（如 `stand` / `sit_down` / `passive`）；切换过程中还可看 `target_group` 与 `is_transitioning`。用法：`query_motion_state [--client-config PATH]`
+
+| 参数              | 必选 | 默认        | 作用         |
+| ----------------- | ---- | ----------- | ------------ |
+| `--client-config` | 否   | 仓库内 yaml | 见上         |
+| `--timeout-s`（仅 Python） | 否 | `1.0` | 查询超时秒数；C++ 示例固定为 1000ms |
+
+<Tabs groupId="sdk-example-language">
+<TabItem value="cpp" label="C++">
 
 ```bash
 ./build/examples/query_motion_state --client-config "$CLIENT"
 ```
 
-```cpp showLineNumbers
-#include <latentos/sdk/core/session.h>
-#include <latentos/sdk/motion/motion_client.h>
-
-latentos::sdk::core::Session session(std::move(sdk_options));
-latentos::sdk::motion::MotionClient client(session);
-
-latentos::sdk::QueryOptions query_options;
-query_options.timeout_ms = 1000;
-auto state = client.QueryMotionControlState(query_options);
-```
-
-  </TabItem>
-
-  <TabItem value="python" label="Python">
-
+</TabItem>
+<TabItem value="python" label="Python">
 
 ```bash
-python3 examples/python/query_motion_state.py --client-config "$CLIENT"
+python3 examples/python/motion/query_motion_state.py --client-config "$CLIENT"
 ```
 
-```python showLineNumbers
-from latentos_sdk import Client, QueryOptions
+</TabItem>
+<TabItem value="ros-cpp" label="ROS C++">
 
-client = Client(client_config_path=client_config)
-try:
-    state = client.query_motion_control_state(QueryOptions(timeout_ms=1000))
-    print(
-        f"ok={state.ok} current_group={state.current_group} "
-        f"target_group={state.target_group} is_transitioning={state.is_transitioning}"
-    )
-finally:
-    client.close()
+```bash
+ros2 run latentos_ros_examples_cpp query_motion_state
 ```
 
-  </TabItem>
+</TabItem>
+<TabItem value="ros-python" label="ROS Python">
+
+```bash
+ros2 run latentos_ros_examples_py query_motion_state
+```
+
+</TabItem>
 </Tabs>
+
+## 相关文档
+
+- [Motion API](../api/cpp/motion.md)
+- [策略快照](./policy-snapshot.md)

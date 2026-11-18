@@ -1,103 +1,175 @@
-# 电池状态
-
-机上有电池数据时才能读到。`get_battery` 最多等约 5 秒；`subscribe_battery` 持续打印直到 Ctrl+C。
-
-输出包括 SOC、电压、电流，以及归一化后的整机 `power_state`。C++ 和 Python SDK 都通过电池订阅提供该字段，不需要调用单独的充放电查询接口。
-
-| `power_state` | 含义 |
-| --- | --- |
-| `charging` | 正在充电 |
-| `discharging` | 正在放电 |
-| `not_charging` | 当前既未充电也未放电 |
-| `full` | 电池已充满 |
-| `unknown` | 数据过期、底层状态冲突或无法识别 |
-
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-<Tabs groupId="sdk-lang">
-  <TabItem value="cpp" label="C++" default>
+# 电源与电池
 
+`power` 模块对接 PMU：
+
+- **读**：电源摘要、详细状态、当前活动电池、事件流。
+- **写**：开关电源轨/灯光、设置风扇转速、切换电池包、清除故障、查询固件版本。
+
+控制接口会直接影响真实硬件，操作前请确认目标与现场安全条件。
+
+先完成[示例环境准备](./index.md)。原生示例从 `latentos_sdk_example` 根目录运行，`$CLIENT` 为连接配置绝对路径；ROS 示例需保持驱动运行。
+
+## get_battery / subscribe_battery
+
+输出 SOC、电压、电流及电池包其他信息。
+
+<Tabs groupId="sdk-example-language">
+<TabItem value="cpp" label="C++">
 
 ```bash
 ./build/examples/get_battery --client-config "$CLIENT"
 ./build/examples/subscribe_battery --client-config "$CLIENT"
 ```
 
-C++ 使用 `power::PowerClient`：
-
-```cpp showLineNumbers
-#include <latentos/sdk/core/session.h>
-#include <latentos/sdk/power/power_client.h>
-
-#include <iostream>
-
-latentos::sdk::SdkOptions sdk_options;
-sdk_options.client_config_path = client_config;
-latentos::sdk::core::Session session(std::move(sdk_options));
-latentos::sdk::power::PowerClient client(session);
-
-client.SubscribeBattery({});
-auto battery = client.GetLatestBattery();
-if (battery) {
-  std::cout << "power_state="
-            << latentos::sdk::ToString(battery->power_state) << '\n';
-  if (battery->power_state == latentos::sdk::BatteryPowerState::Charging) {
-    // 电池正在充电。
-  }
-}
-```
-
-`GetLatestBattery()` 读取订阅缓存；尚未收到第一帧时返回空值。判断充放电状态前还应检查 `ok`、`stale` 和 `present`。
-
-  </TabItem>
-
-  <TabItem value="python" label="Python">
-
+</TabItem>
+<TabItem value="python" label="Python">
 
 ```bash
-python3 examples/python/get_battery.py --client-config "$CLIENT"
-python3 examples/python/subscribe_battery.py --client-config "$CLIENT"
+python3 examples/python/power/get_battery.py --client-config "$CLIENT"
+python3 examples/python/power/subscribe_battery.py --client-config "$CLIENT"
 ```
 
-`get_battery.py` 可加 `--timeout-s`（默认 `5`）。
+</TabItem>
+<TabItem value="ros-cpp" label="ROS C++">
 
-一次性读取会先 `subscribe_battery()`，再轮询 `get_latest_battery()`：
-
-```python showLineNumbers
-from latentos_sdk import BatteryPowerState, Client
-
-client = Client(client_config_path=client_config)
-try:
-    client.subscribe_battery()
-    status = client.get_latest_battery()
-    if status is not None:
-        print(f"power_state={status.power_state}")
-        if status.power_state is BatteryPowerState.CHARGING:
-            print("battery is charging")
-finally:
-    client.close()
+```bash
+ros2 run latentos_ros_examples_cpp get_battery
+ros2 run latentos_ros_examples_cpp subscribe_battery
 ```
 
-持续订阅传入回调：
+</TabItem>
+<TabItem value="ros-python" label="ROS Python">
 
-```python showLineNumbers
-from latentos_sdk import BatteryStatus, Client
-
-def on_battery(status: BatteryStatus) -> None:
-    print(
-        f"power_state={status.power_state} "
-        f"soc_percent={status.soc_percent} voltage_v={status.voltage_v}"
-    )
-
-client = Client(client_config_path=client_config)
-try:
-    client.subscribe_battery(on_battery)
-finally:
-    client.close()
+```bash
+ros2 run latentos_ros_examples_py get_battery
+ros2 run latentos_ros_examples_py subscribe_battery
 ```
 
-  </TabItem>
+</TabItem>
 </Tabs>
 
-超时且没有数据时，检查目标机 hardware interface 是否正在发布电池数据。
+## PMU 只读：get_power_* / subscribe_power_*
+
+同样每类都有 `get_`（一次性）和 `subscribe_`（持续）两个。`summary` 是概览+安全标志；`status` 含电轨/故障明细/风扇；`event` 是状态变化事件（`get_power_event` 只在运行期间有事件发生时才取到，否则超时）。
+
+<Tabs groupId="sdk-example-language">
+<TabItem value="cpp" label="C++">
+
+```bash
+./build/examples/get_power_summary       --client-config "$CLIENT"
+./build/examples/subscribe_power_summary --client-config "$CLIENT"
+./build/examples/get_power_status        --client-config "$CLIENT"
+./build/examples/subscribe_power_status  --client-config "$CLIENT"
+./build/examples/get_power_event         --client-config "$CLIENT"
+./build/examples/subscribe_power_event   --client-config "$CLIENT"
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```bash
+python3 examples/python/power/get_power_summary.py       --client-config "$CLIENT"
+python3 examples/python/power/subscribe_power_summary.py --client-config "$CLIENT"
+python3 examples/python/power/get_power_status.py        --client-config "$CLIENT"
+python3 examples/python/power/subscribe_power_status.py  --client-config "$CLIENT"
+python3 examples/python/power/get_power_event.py         --client-config "$CLIENT"
+python3 examples/python/power/subscribe_power_event.py   --client-config "$CLIENT"
+```
+
+</TabItem>
+<TabItem value="ros-cpp" label="ROS C++">
+
+```bash
+ros2 run latentos_ros_examples_cpp get_power_summary
+ros2 run latentos_ros_examples_cpp subscribe_power_summary
+ros2 run latentos_ros_examples_cpp get_power_status
+ros2 run latentos_ros_examples_cpp subscribe_power_status
+ros2 run latentos_ros_examples_cpp get_power_event
+ros2 run latentos_ros_examples_cpp subscribe_power_event
+```
+
+</TabItem>
+<TabItem value="ros-python" label="ROS Python">
+
+```bash
+ros2 run latentos_ros_examples_py get_power_summary
+ros2 run latentos_ros_examples_py subscribe_power_summary
+ros2 run latentos_ros_examples_py get_power_status
+ros2 run latentos_ros_examples_py subscribe_power_status
+ros2 run latentos_ros_examples_py get_power_event
+ros2 run latentos_ros_examples_py subscribe_power_event
+```
+
+</TabItem>
+</Tabs>
+
+## power_control
+
+PMU 控制服务（阻塞请求/应答）。一个分发器覆盖全部控制操作；打印 `result_code`（可读文本）。**会开关电源/灯/风扇，真机上谨慎使用。**
+
+用法：`power_control <command> [args] [--client-config PATH]`
+
+<Tabs groupId="sdk-example-language">
+<TabItem value="cpp" label="C++">
+
+```bash
+./build/examples/power_control set-rail legs on --client-config "$CLIENT"
+./build/examples/power_control set-rail ext48v1 off --client-config "$CLIENT"
+./build/examples/power_control set-light white on --client-config "$CLIENT"
+./build/examples/power_control set-fan 1 80 --client-config "$CLIENT"
+./build/examples/power_control switch-battery 1 --client-config "$CLIENT"
+./build/examples/power_control clear-faults --client-config "$CLIENT"
+./build/examples/power_control version --client-config "$CLIENT"
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```bash
+python3 examples/python/power/power_control.py set-rail legs on --client-config "$CLIENT"
+python3 examples/python/power/power_control.py set-rail ext48v1 off --client-config "$CLIENT"
+python3 examples/python/power/power_control.py set-light white on --client-config "$CLIENT"
+python3 examples/python/power/power_control.py set-fan 1 80 --client-config "$CLIENT"
+python3 examples/python/power/power_control.py switch-battery 1 --client-config "$CLIENT"
+python3 examples/python/power/power_control.py clear-faults --client-config "$CLIENT"
+python3 examples/python/power/power_control.py version --client-config "$CLIENT"
+```
+
+</TabItem>
+<TabItem value="ros-cpp" label="ROS C++">
+
+```bash
+ros2 run latentos_ros_examples_cpp power_control --ros-args -p command:=set-rail -p target:=legs -p "state:='on'"
+ros2 run latentos_ros_examples_cpp power_control --ros-args -p command:=set-rail -p target:=ext48v1 -p "state:='off'"
+ros2 run latentos_ros_examples_cpp power_control --ros-args -p command:=set-light -p target:=white -p "state:='on'"
+ros2 run latentos_ros_examples_cpp power_control --ros-args -p command:=set-fan -p fan:=1 -p percent:=80
+ros2 run latentos_ros_examples_cpp power_control --ros-args -p command:=switch-battery -p pack:=1
+ros2 run latentos_ros_examples_cpp power_control --ros-args -p command:=clear-faults
+ros2 run latentos_ros_examples_cpp power_control --ros-args -p command:=version
+```
+
+</TabItem>
+<TabItem value="ros-python" label="ROS Python">
+
+```bash
+ros2 run latentos_ros_examples_py power_control --ros-args -p command:=set-rail -p target:=legs -p "state:='on'"
+ros2 run latentos_ros_examples_py power_control --ros-args -p command:=set-rail -p target:=ext48v1 -p "state:='off'"
+ros2 run latentos_ros_examples_py power_control --ros-args -p command:=set-light -p target:=white -p "state:='on'"
+ros2 run latentos_ros_examples_py power_control --ros-args -p command:=set-fan -p fan:=1 -p percent:=80
+ros2 run latentos_ros_examples_py power_control --ros-args -p command:=switch-battery -p pack:=1
+ros2 run latentos_ros_examples_py power_control --ros-args -p command:=clear-faults
+ros2 run latentos_ros_examples_py power_control --ros-args -p command:=version
+```
+
+</TabItem>
+</Tabs>
+
+电池切换应答成功只表示机端接受请求。可通过 `get_power_status`／`subscribe_power_status` 输出的 `pack1_mos_on`、`pack2_mos_on` 确认实际 MOS 状态。
+
+## 相关文档
+
+- [Power API](../api/cpp/power.md)
+- [请求休眠](./power-sleep.md)

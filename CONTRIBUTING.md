@@ -20,11 +20,12 @@
 
 | 要改的版本 | 改哪里 |
 | --- | --- |
-| 1.2.1（未发布） | `docs/`、`sidebars.ts` |
+| 1.3.0（未发布） | `docs/`、`sidebars.ts` |
+| 1.2.1（已发布） | `versioned_docs/version-1.2.1/`、`versioned_sidebars/version-1.2.1-sidebars.json` |
 | 1.2.0（已发布） | `versioned_docs/version-1.2.0/`、`versioned_sidebars/version-1.2.0-sidebars.json` |
 | 1.1.0（已发布） | `versioned_docs/version-1.1.0/`、`versioned_sidebars/version-1.1.0-sidebars.json` |
 
-发布当前未发布版本（以 1.2.1 为例）：
+发布当前未发布版本（以 1.3.0 为例）：
 
 1. 确认 `docs/` 已经是要发布的该版本内容。
 2. 执行 `npm run docs:version -- 1.2.1`。这会把当时的 `docs/` 冻结到 `versioned_docs/version-1.2.1/`，并把它设为站点默认版本。

@@ -4,197 +4,310 @@ sidebar_label: 相机控制（Camera）
 
 # Camera API
 
-`camera` 模块提供相机能力查询，以及异步控件/推流/流参数设置：
+## 模块信息
 
-- **同步查询**：`QueryCapabilities()` 返回相机列表、当前配置、可用 profile 与控件范围。
-- **异步设置**：`SetControl` / `SendStreamCommand` / `SetStreamParams` 返回 `seq`；最终结果经对应 `Subscribe*Status` 到达。
-
-调用设置接口前应先查询能力，并遵守返回的取值范围与 flags。
-
-应用侧至少包含 Session 与 Camera Client 头文件；能力与状态类型头文件已由后者间接引入：
-
-```cpp
-#include <latentos/sdk/core/session.h>
-#include <latentos/sdk/camera/camera_client.h>
-```
-
-CMake 中查找并链接对应模块包。安装前缀需已加入 `CMAKE_PREFIX_PATH`（常见为 `/data/latentos/sdk_cpp`）：
-
-```cmake
-find_package(latentos_sdk_camera CONFIG REQUIRED)
-target_link_libraries(my_app PRIVATE latentos::sdk_camera)
-```
-
-入口类为 `latentos::sdk::camera::CameraClient`，构造时传入已配置好的 `core::Session`。公开方法如下：
-
-```cpp showLineNumbers
-explicit CameraClient(core::Session& session);
-
-CameraCapabilities QueryCapabilities(std::string camera_id = "",
-                                     bool force_refresh = false,
-                                     int timeout_ms = 1000);
-std::int64_t SetControl(std::string camera_id,
-                        CameraFeature feature,
-                        std::int64_t value);
-void SubscribeControlStatus(ControlStatusCallback callback);
-void UnsubscribeControlStatus();
-std::optional<CameraControlStatus> GetLatestControlStatus() const;
-std::int64_t SendStreamCommand(std::string camera_id,
-                               CameraOperation operation,
-                               std::string rtsp_ip = "");
-void SubscribeStreamStatus(StreamStatusCallback callback);
-void UnsubscribeStreamStatus();
-std::optional<CameraStreamStatus> GetLatestStreamStatus() const;
-std::int64_t SetStreamParams(std::string camera_id,
-                             std::int32_t width,
-                             std::int32_t height,
-                             std::int32_t fps,
-                             std::int32_t bitrate_kbps);
-void SubscribeStreamParamsStatus(StreamParamsStatusCallback callback);
-void UnsubscribeStreamParamsStatus();
-std::optional<CameraStreamParamsStatus> GetLatestStreamParamsStatus() const;
-```
-
-## 方法
-
-| 方法 | 说明 |
+| 项目 | 内容 |
 | --- | --- |
-| `QueryCapabilities` | 同步查询能力表；`camera_id` 为空表示全部相机 |
-| `SetControl` | 异步设置控件；返回 `seq` |
-| `SubscribeControlStatus` / `GetLatestControlStatus` | 订阅/读取控件设置结果 |
-| `UnsubscribeControlStatus` | 停止控件状态订阅；本地已缓存值仍保留 |
-| `SendStreamCommand` | 异步启停/重启推流；返回 `seq` |
-| `SubscribeStreamStatus` / `GetLatestStreamStatus` | 订阅/读取推流状态 |
-| `UnsubscribeStreamStatus` | 停止推流状态订阅；本地已缓存值仍保留 |
-| `SetStreamParams` | 异步设置分辨率、帧率、码率；返回 `seq` |
-| `SubscribeStreamParamsStatus` / `GetLatestStreamParamsStatus` | 订阅/读取流参数结果 |
-| `UnsubscribeStreamParamsStatus` | 停止流参数状态订阅；本地已缓存值仍保留 |
+| 所属模块 | `camera` |
+| 客户端头文件 | `<latentos/sdk/camera/camera_client.h>` |
+| 数据与辅助头文件 | `<latentos/sdk/camera/capabilities.h>`<br />`<latentos/sdk/camera/status.h>`<br />`<latentos/sdk/camera/codes.h>` |
+| 客户端命名空间 | `latentos::sdk::camera` |
+| 类 | `latentos::sdk::camera::CameraClient` |
+| 数据类型命名空间 | `latentos::sdk` |
+| CMake package | `latentos_sdk_camera` |
+| 链接 target | `latentos::sdk_camera` |
 
-异步设置只表示请求已发出；应用必须用 `camera_id` 与 `seq` 关联请求与状态，同时检查 `ok` 和对应 `result_code`。必须先 `Subscribe*Status()`，对应 `GetLatest*Status()` 才会开始有数据。
+## 公开接口
 
-## 能力查询
+参数默认值直接标在接口声明中；没有默认值的参数需要显式传入。
 
-`QueryCapabilities()` 是同步查询；`camera_id` 为空时查询全部相机。
+| 接口与参数 | 返回类型 | 说明 |
+| --- | --- | --- |
+| `CameraClient(core::Session &session)` | — | 使用共享 Session 构造客户端 |
+| `QueryCapabilities(std::string camera_id = "", bool force_refresh = false, int timeout_ms = 1000)` | `CameraCapabilities` | 查询相机能力；camera_id 为空表示全部相机 |
+| `SetControl(std::string camera_id, CameraFeature feature, std::int64_t value)` | `std::int64_t` | 异步设置控件，返回用于匹配回执的 seq |
+| `SubscribeControlStatus(ControlStatusCallback callback)` | `void` | 订阅控件设置回执；无回调时传 `{}` |
+| `UnsubscribeControlStatus()` | `void` | 停止控件回执订阅，保留缓存 |
+| `GetLatestControlStatus() const` | `std::optional<CameraControlStatus>` | 读取最近控件设置回执 |
+| `SendStreamCommand(std::string camera_id, CameraOperation operation, std::string rtsp_ip = "")` | `std::int64_t` | 异步启动、停止或重启推流，返回 seq |
+| `SubscribeStreamStatus(StreamStatusCallback callback)` | `void` | 订阅推流回执；无回调时传 `{}` |
+| `UnsubscribeStreamStatus()` | `void` | 停止推流回执订阅，保留缓存 |
+| `GetLatestStreamStatus() const` | `std::optional<CameraStreamStatus>` | 读取最近推流回执 |
+| `SetStreamParams(std::string camera_id, std::int32_t width, std::int32_t height, std::int32_t fps, std::int32_t bitrate_kbps)` | `std::int64_t` | 异步设置流参数；参数为 0 表示保留当前值，返回 seq |
+| `SubscribeStreamParamsStatus(StreamParamsStatusCallback callback)` | `void` | 订阅流参数回执；无回调时传 `{}` |
+| `UnsubscribeStreamParamsStatus()` | `void` | 停止流参数回执订阅，保留缓存 |
+| `GetLatestStreamParamsStatus() const` | `std::optional<CameraStreamParamsStatus>` | 读取最近流参数回执 |
 
-`CameraCapabilities`：
+### 回调类型
 
-| 字段 | 说明 |
+| 类型别名 | 定义 |
 | --- | --- |
-| `ok` / `result_code` / `result_message` | 查询结果 |
-| `seq` | 请求序号 |
-| `cameras` | `std::vector<CameraInfo>` |
+| `ControlStatusCallback` | `std::function<void(const CameraControlStatus &)>` |
+| `StreamStatusCallback` | `std::function<void(const CameraStreamStatus &)>` |
+| `StreamParamsStatusCallback` | `std::function<void(const CameraStreamParamsStatus &)>` |
 
-每个 `CameraInfo` 包含相机 `id`、`frame_id`、是否正在推流、当前配置、支持的 `profiles` 和 `controls`。
+### 辅助函数
 
-`CameraProfile` 包含 `format`、`width`、`height`、`fps`；`CameraControl` 包含功能、最小值、最大值、步长、默认值、当前值和 flags。
+| 接口与参数 | 返回类型 | 说明 |
+| --- | --- | --- |
+| `ToString(CameraFeature value)` | `const char *` | 将枚举转换为显示字符串 |
+| `ToString(CameraPixelFormat value)` | `const char *` | 将枚举转换为显示字符串 |
+| `ToString(CameraStreamState value)` | `const char *` | 将枚举转换为显示字符串 |
+| `ToString(CameraOperation value)` | `const char *` | 将枚举转换为显示字符串 |
+| `ToString(CameraCapabilitiesResultCode value)` | `const char *` | 将枚举转换为显示字符串 |
+| `ToString(CameraControlResultCode value)` | `const char *` | 将枚举转换为显示字符串 |
+| `ToString(CameraStreamResultCode value)` | `const char *` | 将枚举转换为显示字符串 |
+| `ToString(CameraStreamParamsResultCode value)` | `const char *` | 将枚举转换为显示字符串 |
+| `ToString(CameraControlFlag value)` | `const char *` | 将枚举转换为显示字符串 |
+| `CameraHasControlFlag(std::int32_t flags, CameraControlFlag flag)` | `bool` | 检查 flags 位掩码是否包含指定标志 |
+| `CameraControlFlagsToString(std::int32_t flags)` | `std::string` | 将控件 flags 位掩码转换为显示字符串 |
 
-### 查询能力示例
+## 结构体
 
-```cpp showLineNumbers
-#include <latentos/sdk/camera/camera_client.h>
-#include <latentos/sdk/core/session.h>
+### CameraCapabilities
 
-#include <iostream>
-#include <utility>
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `ok` | `bool` | 能力查询是否成功 |
+| `result_code` | `CameraCapabilitiesResultCode` | 对应接口的结构化结果码 |
+| `result_message` | `std::string` | 可读结果或错误说明 |
+| `seq` | `std::int64_t` | 请求序号，与本次能力查询对应 |
+| `cameras` | `std::vector<CameraInfo>` | 查询返回的相机列表 |
 
-latentos::sdk::SdkOptions options;
-options.client_config_path = "config/echo/mode/client.yaml";
-latentos::sdk::core::Session session(std::move(options));
-latentos::sdk::camera::CameraClient camera(session);
+### CameraInfo
 
-const auto caps = camera.QueryCapabilities(/*camera_id=*/"");
-std::cout << "ok=" << caps.ok
-          << " code=" << latentos::sdk::ToString(caps.result_code)
-          << " seq=" << caps.seq << '\n';
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | `std::string` | 相机标识，例如 front_0 |
+| `frame_id` | `std::string` | 相机坐标系标识 |
+| `streaming` | `bool` | 是否正在推流 |
+| `current` | `CameraCurrentProfile` | 当前生效的视频流配置 |
+| `profiles` | `std::vector<CameraProfile>` | 支持的采集档位 |
+| `controls` | `std::vector<CameraControl>` | 支持的可调控件及其范围 |
 
-for (const auto& cam : caps.cameras) {
-  std::cout << "camera " << cam.id
-            << " streaming=" << cam.streaming
-            << " current=" << cam.current.width << 'x' << cam.current.height
-            << '@' << cam.current.fps << '\n';
-}
-```
+### CameraProfile
 
-## 相机枚举
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `format` | `CameraPixelFormat` | 像素格式 |
+| `width` | `std::int32_t` | 图像宽度，像素 |
+| `height` | `std::int32_t` | 图像高度，像素 |
+| `fps` | `std::int32_t` | 帧率，帧/秒 |
+
+### CameraControl
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `feature` | `CameraFeature` | 相机控件类型，见 [CameraFeature](#camerafeature) |
+| `min` | `std::int64_t` | 控件允许的最小值 |
+| `max` | `std::int64_t` | 控件允许的最大值 |
+| `step` | `std::int64_t` | 控件调整步长 |
+| `default_value` | `std::int64_t` | 控件默认值 |
+| `value` | `std::int64_t` | 控件当前值，无法读取时为 0 |
+| `flags` | `std::int32_t` | CameraControlFlag 位掩码 |
+
+### CameraCurrentProfile
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `format` | `CameraPixelFormat` | 像素格式 |
+| `width` | `std::int32_t` | 图像宽度，像素 |
+| `height` | `std::int32_t` | 图像高度，像素 |
+| `fps` | `std::int32_t` | 帧率，帧/秒 |
+| `bitrate_kbps` | `std::int64_t` | 视频码率，kbps |
+
+### CameraControlStatus
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `camera_id` | `std::string` | 相机标识 |
+| `seq` | `std::int64_t` | 请求序号，用于关联设置请求与状态回执 |
+| `ok` | `bool` | 相机设置操作是否成功 |
+| `result_code` | `CameraControlResultCode` | 对应接口的结构化结果码 |
+| `result_message` | `std::string` | 可读结果或错误说明 |
+| `feature` | `CameraFeature` | 相机控件类型，见 [CameraFeature](#camerafeature) |
+| `value` | `std::int64_t` | 请求设置的控件值 |
+| `effective_value` | `std::int64_t` | 实际生效的控件值 |
+
+### CameraStreamStatus
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `camera_id` | `std::string` | 相机标识 |
+| `seq` | `std::int64_t` | 请求序号，用于关联设置请求与状态回执 |
+| `ok` | `bool` | 相机设置操作是否成功 |
+| `result_code` | `CameraStreamResultCode` | 对应接口的结构化结果码 |
+| `result_message` | `std::string` | 可读结果或错误说明 |
+| `operation` | `CameraOperation` | 推流操作：Start、Stop 或 Restart |
+| `stream_state` | `CameraStreamState` | 视频流运行状态 |
+| `enabled` | `bool` | 是否启用推流 |
+| `uri` | `std::string` | 视频流地址；成功启动或重启时非空，停止时为空 |
+
+### CameraStreamParamsStatus
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `camera_id` | `std::string` | 相机标识 |
+| `seq` | `std::int64_t` | 请求序号，用于关联设置请求与状态回执 |
+| `ok` | `bool` | 相机设置操作是否成功 |
+| `result_code` | `CameraStreamParamsResultCode` | 对应接口的结构化结果码 |
+| `result_message` | `std::string` | 可读结果或错误说明 |
+| `width` | `std::int32_t` | 请求宽度，像素；0 表示保留当前值 |
+| `height` | `std::int32_t` | 请求高度，像素；0 表示保留当前值 |
+| `fps` | `std::int32_t` | 请求帧率，帧/秒；0 表示保留当前值 |
+| `bitrate_kbps` | `std::int32_t` | 请求码率，kbps；0 表示保留当前值 |
+| `effective_width` | `std::int32_t` | 实际生效宽度，像素 |
+| `effective_height` | `std::int32_t` | 实际生效高度，像素 |
+| `effective_fps` | `std::int32_t` | 实际生效帧率，帧/秒 |
+| `effective_bitrate_kbps` | `std::int64_t` | 实际生效码率，kbps |
+
+## 枚举
 
 ### CameraFeature
 
-`Brightness`、`Contrast`、`Saturation`、`Hue`、`Gamma`、`Gain`、`Sharpness`、`BacklightCompensation`、`PowerLineFrequency`、自动/手动白平衡、自动/手动曝光、自动/手动对焦、`ZoomAbsolute`、`PanAbsolute`、`TiltAbsolute`。
+| 枚举值 | 数值 | 说明 |
+| --- | --- | --- |
+| `Unknown` | `0` | 未知或未设置 |
+| `Brightness` | `100` | 亮度 |
+| `Contrast` | `101` | 对比度 |
+| `Saturation` | `102` | 饱和度 |
+| `Hue` | `103` | 色相 |
+| `Gamma` | `104` | 伽马 |
+| `Gain` | `105` | 增益 |
+| `Sharpness` | `106` | 锐度 |
+| `BacklightCompensation` | `107` | 背光补偿 |
+| `PowerLineFrequency` | `108` | 电源频率 / 抗频闪 |
+| `WhiteBalanceTemperatureAuto` | `109` | 自动白平衡开关 |
+| `WhiteBalanceTemperature` | `110` | 白平衡色温 |
+| `ExposureAuto` | `111` | 自动曝光模式 |
+| `ExposureAbsolute` | `112` | 曝光值 |
+| `FocusAuto` | `113` | 自动对焦开关 |
+| `FocusAbsolute` | `114` | 对焦值 |
+| `ZoomAbsolute` | `115` | 变焦值 |
+| `PanAbsolute` | `116` | 水平转动值 |
+| `TiltAbsolute` | `117` | 垂直转动值 |
 
 ### CameraPixelFormat
 
-`None`、`Mjpeg`、`Yuyv`、`Nv12`。
-
-### CameraOperation
-
-`Unknown`、`Start`、`Stop`、`Restart`。
+| 枚举值 | 数值 | 说明 |
+| --- | --- | --- |
+| `None` | `0` | 未推流或无有效格式 |
+| `Mjpeg` | `1` | MJPEG 像素格式 |
+| `Yuyv` | `2` | YUYV 像素格式 |
+| `Nv12` | `3` | NV12 像素格式 |
 
 ### CameraStreamState
 
-`Stopped`、`Running`、`Recovering`、`Error`。
-
-## 异步设置
-
-`SetControl()`、`SendStreamCommand()` 和 `SetStreamParams()` 返回 `seq`，只表示设置请求已经发送。最终结果通过相应状态订阅返回：
-
-| 设置方法 | 状态类型 | 结果重点 |
+| 枚举值 | 数值 | 说明 |
 | --- | --- | --- |
-| `SetControl` | `CameraControlStatus` | `camera_id`、`seq`、`ok`、`result_code`、`effective_value` |
-| `SendStreamCommand` | `CameraStreamStatus` | `camera_id`、`seq`、`stream_state`、`enabled`、`uri` |
-| `SetStreamParams` | `CameraStreamParamsStatus` | `camera_id`、`seq`、实际分辨率、帧率和码率 |
+| `Stopped` | `0` | 已停止 |
+| `Running` | `1` | 正在运行 |
+| `Recovering` | `2` | 正在恢复 |
+| `Error` | `3` | 错误 |
 
-### 启动推流示例
+### CameraOperation
 
-先订阅状态，再发送命令，用返回的 `seq` 匹配结果：
+| 枚举值 | 数值 | 说明 |
+| --- | --- | --- |
+| `Unknown` | `0` | 未知或未设置 |
+| `Start` | `1` | 启动推流 |
+| `Stop` | `2` | 停止推流 |
+| `Restart` | `3` | 重启推流 |
 
-```cpp showLineNumbers
-camera.SubscribeStreamStatus(
-    [](const latentos::sdk::CameraStreamStatus& status) {
-      std::cout << "camera=" << status.camera_id
-                << " seq=" << status.seq
-                << " ok=" << status.ok
-                << " state=" << latentos::sdk::ToString(status.stream_state)
-                << " uri=" << status.uri << '\n';
-    });
+### CameraCapabilitiesResultCode
 
-const auto seq = camera.SendStreamCommand(
-    "front_0", latentos::sdk::CameraOperation::Start);
-std::cout << "sent start, seq=" << seq << '\n';
-```
+| 枚举值 | 数值 | 说明 |
+| --- | --- | --- |
+| `Ok` | `0` | 成功 |
+| `DeviceNotReady` | `8` | 相机设备未就绪 |
+| `CameraNotFound` | `10` | 未找到相机 |
+| `RemoteDisabled` | `11` | 远程相机控制未开启 |
+| `InvalidArgument` | `13` | 参数无效 |
+| `InternalError` | `14` | 内部错误 |
+| `Busy` | `15` | 资源忙或控制权已被占用 |
 
-### 设置控件示例
+### CameraControlResultCode
 
-```cpp showLineNumbers
-camera.SubscribeControlStatus(
-    [](const latentos::sdk::CameraControlStatus& status) {
-      if (!status.ok) {
-        std::cerr << status.result_message << '\n';
-        return;
-      }
-      std::cout << "feature applied, effective=" << status.effective_value
-                << '\n';
-    });
+| 枚举值 | 数值 | 说明 |
+| --- | --- | --- |
+| `Ok` | `0` | 成功 |
+| `Unsupported` | `2` | 不支持该控件或操作 |
+| `Inactive` | `3` | 控件当前不可用 |
+| `ReadOnly` | `4` | 只读 |
+| `OutOfRange` | `5` | 请求值超出范围 |
+| `Clamped` | `6` | 请求值已限制到有效范围并写入，ok 仍可为 true |
+| `IoctlFailed` | `7` | 相机设备控制调用失败 |
+| `DeviceNotReady` | `8` | 相机设备未就绪 |
+| `NotStreaming` | `9` | 相机未推流 |
+| `CameraNotFound` | `10` | 未找到相机 |
+| `RemoteDisabled` | `11` | 远程相机控制未开启 |
+| `InvalidArgument` | `13` | 参数无效 |
+| `InternalError` | `14` | 内部错误 |
+| `Busy` | `15` | 资源忙或控制权已被占用 |
 
-const auto seq = camera.SetControl(
-    "front_0", latentos::sdk::CameraFeature::Brightness, /*value=*/128);
-(void)seq;
-```
+### CameraStreamResultCode
 
-公开工具函数：
+| 枚举值 | 数值 | 说明 |
+| --- | --- | --- |
+| `Ok` | `0` | 成功 |
+| `AlreadyInState` | `1` | 已处于请求状态 |
+| `CameraNotFound` | `10` | 未找到相机 |
+| `RemoteDisabled` | `11` | 远程相机控制未开启 |
+| `InvalidArgument` | `13` | 参数无效 |
+| `InternalError` | `14` | 内部错误 |
+| `Busy` | `15` | 资源忙或控制权已被占用 |
+| `StartFailed` | `19` | 启动推流失败 |
+| `StopFailed` | `20` | 停止推流失败 |
+| `RtspDisabled` | `21` | RTSP 未启用 |
+| `InterfaceNotFound` | `22` | 未找到指定网络接口 |
 
-```cpp showLineNumbers
-const char* ToString(CameraFeature value);
-// 其他 Camera 枚举也提供 ToString 重载。
-bool CameraHasControlFlag(std::int32_t flags, CameraControlFlag flag);
-std::string CameraControlFlagsToString(std::int32_t flags);
-```
+### CameraStreamParamsResultCode
 
-常见失败原因包括相机不存在、功能不支持、参数越界、设备未就绪、远程控制关闭、设备忙或当前未推流。具体结果使用对应的 `Camera*ResultCode` 判断。
+| 枚举值 | 数值 | 说明 |
+| --- | --- | --- |
+| `Ok` | `0` | 成功 |
+| `CameraNotFound` | `10` | 未找到相机 |
+| `RemoteDisabled` | `11` | 远程相机控制未开启 |
+| `RestartFailed` | `12` | 重启视频流失败 |
+| `InvalidArgument` | `13` | 参数无效 |
+| `InternalError` | `14` | 内部错误 |
+| `Busy` | `15` | 资源忙或控制权已被占用 |
+| `ProfileUnsupported` | `16` | 不支持的采集档位 |
+| `NothingToChange` | `17` | 没有需要修改的参数 |
+| `NotStreaming` | `18` | 相机未推流 |
 
-完整示例见 `latentos_sdk_example` 的 `camera_capabilities`、`camera_set_control`、`camera_set_stream`、`camera_set_stream_params`，以及文档 [相机控制](../../examples/camera.md)。
+### CameraControlFlag
+
+| 枚举值 | 数值 | 说明 |
+| --- | --- | --- |
+| `Disabled` | `0x0001` | 控件禁用 |
+| `Grabbed` | `0x0002` | 控件被占用 |
+| `ReadOnly` | `0x0004` | 只读 |
+| `Update` | `0x0008` | 修改后可能影响其他控件 |
+| `Inactive` | `0x0010` | 控件当前不可用 |
+| `Slider` | `0x0020` | 可作为滑块展示 |
+| `WriteOnly` | `0x0040` | 只写 |
+| `Volatile` | `0x0080` | 值可能由设备自行变化 |
+| `HasPayload` | `0x0100` | 控件携带负载数据 |
+| `ExecuteOnWrite` | `0x0200` | 写入时执行动作 |
+| `ModifyLayout` | `0x0400` | 修改可能改变数据布局 |
+| `DynamicArray` | `0x0800` | 动态数组控件 |
+
+## 使用约定
+
+| 项目 | 约定 |
+| --- | --- |
+| 能力与取值 | 先查询当前相机能力，控件和采集档位以实际返回值为准 |
+| 异步回执 | 设置前订阅对应状态，用相同 camera_id 和 seq 关联回执，检查 ok、result_code 和实际生效值 |
+| 流参数 | width、height、fps、bitrate_kbps 传 0 表示保持当前值；应用新参数可能短暂停流后重启 |
+| 停止推流 | CameraCurrentProfile.format 为 None 表示未推流；停止后的 uri 为空 |
+
+<a id="能力查询"></a>
 
 ## 相关文档
 
-- [C++ SDK 指南](../../sdk/cpp.md)
-- [相机控制](../../examples/camera.md)
-- [示例总览](../../examples/index.md)
+| 文档 | 用途 |
+| --- | --- |
+| [C++ 工程接入](../../integrate/cpp.md) | 配置和链接 SDK |
+| [功能指南](../../examples/camera.md) | 使用流程与示例命令 |
+| [C++ 总览](./index.md) | 模块入口与统一 Client 差异 |

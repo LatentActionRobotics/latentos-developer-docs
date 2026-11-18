@@ -1,45 +1,61 @@
 import type {ReactNode} from 'react';
+import {useDocsData} from '@docusaurus/plugin-content-docs/client';
 import {Card, CardGrid} from '@site/src/components/Card';
 
 import styles from './styles.module.css';
 
-const FeatureList = [
+const topics = [
   {
-    title: '了解 C++ SDK',
-    to: '/sdk/cpp',
-    description: '了解安装布局、模块划分、CMake target、API 调用模型与各模块能力。',
+    title: '产品介绍',
+    docId: 'product/p30',
+    description: '了解 P30 产品参数、硬件配置和运动性能。',
   },
   {
-    title: 'C++ API Reference',
-    to: '/api/cpp',
-    description: '查询公开类、方法、参数、返回值、数据类型和枚举。',
+    title: '遥控器操作指南',
+    docId: 'remote-control/index',
+    description: '查看带屏遥控器和手柄的模式切换、速度控制与策略选择操作。',
   },
   {
-    title: '安装 SDK',
-    to: '/getting-started/install',
-    description: '先装 Runtime，再装 C++ 或 Python SDK。开发机与目标机架构、版本需要配套。',
+    title: 'LatentOS SDK',
+    docId: 'intro',
+    description: '从安装和连接开始，通过 C++、Python 或 ROS 2 开发机器人应用。',
   },
   {
-    title: '控制运动',
-    to: '/examples/switch-group',
-    description:
-      '按 group / policy 规则切换步态，再发送 SE2 速度。上电路径从 passive、stand 走到 locomotion。',
-  },
-  {
-    title: '读取状态',
-    to: '/examples/battery',
-    description:
-      '一次性读取或持续订阅电池等状态。C++ 还可按模块访问遥测、关节、相机和导航。',
+    title: '选装设备',
+    docId: 'peripherals/index',
+    description: '查看选装设备的驱动、配套软件安装和基本验证方法。',
   },
 ];
 
+export function useHomepageTopicsVersion() {
+  const {versions} = useDocsData('default');
+  const hasAllTopics = (version: (typeof versions)[number]) =>
+    topics.every((topic) => version.docs.some((doc) => doc.id === topic.docId));
+  // Prefer the default published version; new topics can be previewed before release.
+  const version =
+    versions.find((item) => item.isLast && hasAllTopics(item)) ??
+    versions.find(hasAllTopics);
+
+  if (!version) {
+    throw new Error('No documentation version contains all homepage topics');
+  }
+
+  return version;
+}
+
 export default function HomepageFeatures(): ReactNode {
+  const version = useHomepageTopicsVersion();
+
   return (
-    <section className={styles.features}>
+    <section id="topics" className={styles.features} aria-label="文档主题">
       <div className="container">
-        <CardGrid>
-          {FeatureList.map((item) => (
-            <Card key={item.title} {...item} />
+        <CardGrid className={styles.topicGrid}>
+          {topics.map(({docId, ...item}) => (
+            <Card
+              key={docId}
+              {...item}
+              to={version.docs.find((doc) => doc.id === docId)!.path}
+            />
           ))}
         </CardGrid>
       </div>

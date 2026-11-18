@@ -1,75 +1,57 @@
 ---
-sidebar_label: 示例总览
+sidebar_label: 功能指南概述
 ---
 
-# 运行示例
+# 功能指南概述
 
-示例代码在 `latentos_sdk_example` 仓库中。先完成 [安装](../getting-started/install.md) 和 [连接配置](../getting-started/connect.md)，再在仓库根目录操作。
+这里按任务组织使用流程和示例命令。方法签名、类型与枚举集中在[API 参考](../api/cpp/index.md)。首次使用先运行[第一个示例](../getting-started/first-example.md)。
 
-后文用 `$CLIENT` 表示：
+## 示例环境准备
+
+原生示例均从示例包根目录执行：
 
 ```bash
 cd /path/to/latentos_sdk_example
 CLIENT="$PWD/config/echo/mode/client.yaml"
 ```
 
-## 核心示例
-
-| 示例 | 功能 |
-| --- | --- |
-| [get_battery / subscribe_battery](./battery.md) | 获取或订阅电量、电压、电流及充放电状态 |
-| [switch_group](./switch-group.md) | 切换运动 group |
-| [query_motion_state](./query-motion-state.md) | 查询当前运动控制状态（current/target group） |
-| [switch_policy](./switch-policy.md) | 在当前 group 内切换 policy |
-| [send_velocity](./send-velocity.md) | 申请控制权后发送 SE2 速度，结束时释放 |
-| [camera_*](./camera.md) | 查询相机能力、热控件、开/停推流与流参数（C++） |
-
-前五项 C++ 与 Python 同名示例的参数一致（`--client-config` 可选）。只读数据都成对提供 `get_*`（一次性）与 `subscribe_*`（持续）。相机示例目前仅有 C++。
-
-## C++
+C++ 示例的公共编译步骤：
 
 ```bash
-cd /path/to/latentos_sdk_example
 export CMAKE_PREFIX_PATH="/data/latentos/sdk_cpp:/data/latentos/sdk_runtime:/data/latentos/sdk_runtime/third_party"
 cmake -S examples/cpp -B build/examples
 cmake --build build/examples -j
 ```
 
-每个示例按模块组织（`motion/` `telemetry/` `low_level/` `power/` `camera/` `nav/`）。CMake 会对每个模块 `find_package(... QUIET)`，只编译已安装模块的示例，缺失的模块打印 `skipping ... examples` 并跳过，不报错。
+core 模块默认包含；其他模块按已安装 CMake package 编译，未安装模块打印 `skipping ... examples` 并跳过。Python 先加载[环境](../integrate/python.md)。ROS 按[ROS 2 接入](../integrate/ros2.md)编译示例、启动驱动，并在每个新终端加载 SDK 和示例环境。
 
-核心示例编译后位于：
+## 按任务查找
 
-```text
-build/examples/get_battery
-build/examples/subscribe_battery
-build/examples/send_velocity
-build/examples/switch_group
-build/examples/query_motion_state
-build/examples/switch_policy
-```
+| 功能 | 示例程序 |
+| --- | --- |
+| [设备信息](./device-info.md) | `query_device_info` |
+| [整机健康与故障](./robot-status.md) | `query_status`、`get_status`、`subscribe_status`、`get_status_event`、`subscribe_status_event` |
+| [运动模式与策略切换](./switch-group.md) | `switch_group`、`switch_policy` |
+| [运动状态](./query-motion-state.md) | `query_motion_state` |
+| [策略快照](./policy-snapshot.md) | `query_policy_snapshot` |
+| [速度控制权](./control-authority.md) | `query_control_authority`、`acquire_control`、`release_control` |
+| [发送速度与输入设置](./send-velocity.md) | `send_velocity`、`is_velocity_smoothing`、`set_remote_velocity_control` |
+| [遥测数据](./telemetry.md) | `get_imu` / `subscribe_imu`、`get_gnss` / `subscribe_gnss` |
+| [电源与电池](./battery.md) | `get_battery` / `subscribe_battery`、`get_power_*` / `subscribe_power_*`、`power_control` |
+| [请求休眠](./power-sleep.md) | `request_power_sleep` |
+| [相机控制](./camera.md) | `camera_capabilities`、`camera_set_control`、`camera_set_stream`、`camera_set_stream_params` |
+| [关节状态与直接控制](./low-level.md) | `get_joint_state` / `subscribe_joint_state`、`send_joint_command` |
+| [点云流端点广播](./pointcloud.md) | `advertise_pointcloud` |
 
-## Python
+## 四种运行入口
 
-在仓库根目录执行，无需编译。需要 Python 3.9+，并已设置 `PYTHONPATH`。
-
-```bash
-python3 -c 'from latentos_sdk import Client'
-```
-
-## 其他 C++ 模块
-
-第一版不单独展开这些示例，只列出模块对照。危险操作请先在仿真或吊架下试验，不要直接在真机上开环跑。
-
-| 模块 | 示例 | 说明 |
+| 方式 | 源码目录 | 运行入口 |
 | --- | --- | --- |
-| `telemetry` | `get_imu`、`subscribe_imu`、`get_gnss`、`subscribe_gnss` | IMU / GNSS |
-| `low_level` | `get_joint_state`、`subscribe_joint_state`、`send_joint_command` | 关节状态；`send_joint_command` 是开环 MIT 命令，可能让机器摔倒 |
-| `power` | `get_power_*` / `subscribe_power_*`、`power_control` | PMU 只读与控制；`power_control` 会开关电源/灯/风扇 |
-| `camera` | `camera_capabilities`、`camera_set_control`、`camera_set_stream`、`camera_set_stream_params` | 见 [相机控制](./camera.md) |
-| `nav` | `advertise_pointcloud` | 上报点云流地址 |
+| C++ | `examples/cpp/<模块>/` | `./build/examples/<示例>` |
+| Python | `examples/python/<模块>/` | `python3 examples/python/<模块>/<示例>.py` |
+| ROS C++ | `examples/ros2/src/latentos_ros_examples_cpp/src/` | `ros2 run latentos_ros_examples_cpp <示例>` |
+| ROS Python | `examples/ros2/src/latentos_ros_examples_py/latentos_ros_examples_py/` | `ros2 run latentos_ros_examples_py <示例>` |
 
-典型上电后发速度。`send_velocity` 示例会自行申请并释放速度控制权：
+原生入口支持 `--client-config`；ROS 入口使用驱动连接，参数通过 `--ros-args -p 名称:=值` 传入。
 
-```text
-passive → stand → locomotion default → send_velocity
-```
+`get_*` 等待一帧后退出，通常最多 5 秒；`subscribe_*` 持续运行至 Ctrl-C。ROS 可用 `-p wait_seconds:=10.0` 调整单帧等待时间。没有源端数据时，接口或 Topic 即使存在也不会保证收到数据。
