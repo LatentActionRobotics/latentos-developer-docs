@@ -4,6 +4,12 @@ sidebar_label: 速度控制权（Authority）
 
 # 速度控制权 API
 
+:::info[SDK 版本适用说明]
+
+本页接口和类型按 SDK 1.2.1 展示。SDK 1.2.2 已移除 `AcquireControl`、`ReleaseControl`、`ControlAuthorityOptions` 和租约机制，查询结果不再包含 `lease_remaining_ms`。SDK 1.2.3 进一步移除 `QueryControlAuthority`、`ControlAuthorityClient`、相关结果与枚举类型以及 `<latentos/sdk/motion/control_authority.h>`。新版发送速度请使用 `MotionClient::SendVelocity` 或统一 `Client::SendVelocity`，详见[版本差异与使用流程](../../examples/control-authority.md)。
+
+:::
+
 ## 模块信息
 
 | 项目 | 内容 |

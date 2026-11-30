@@ -1,5 +1,11 @@
 # Python API 索引
 
+:::info[SDK 版本适用说明]
+
+本页按 SDK 1.2.1 列出接口。SDK 1.2.2 起移除 `acquire_control` / `release_control` 和租约机制；SDK 1.2.3 起再移除 `query_control_authority` 及相关控制权类型。模块 Client 与统一 Client 均适用。`send_velocity` 保留，新版关闭遥控速度输入后直接周期发送，无需获取或释放控制权。详见[版本差异](../examples/control-authority.md)。
+
+:::
+
 Python 模块、字段与单位复用 C++；以下按类列出接口、参数、返回类型和用途。环境和生命周期见[Python 工程接入](../integrate/python.md)。未交付模块不可导入。
 
 `latentos_sdk` 导出 Session、SdkOptions；模块 Client 通过相应子模块导入。完整模块交付还提供统一 Client。以下索引之外的结果类型和枚举可查安装包内 `.pyi`，功能示例见[功能指南](../examples/index.md)。

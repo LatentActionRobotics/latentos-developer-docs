@@ -3,6 +3,12 @@ import TabItem from '@theme/TabItem';
 
 # 发送速度
 
+:::info[SDK 版本适用说明]
+
+SDK 1.2.2 起，发送速度不再需要获取或释放控制权；SDK 1.2.3 起也不再提供控制权查询。关闭 SBUS / F710 遥控速度输入并确认成功后，直接周期调用 `SendVelocity` / `send_velocity`，ROS 2 仍使用 `motion/velocity_command`。下文涉及申请、释放的流程和示例说明适用于 SDK 1.2.1；新版请使用配套示例包。详见[版本差异](./control-authority.md)。
+
+:::
+
 控制机器人前后左右移动和转向，机器人应已进入允许速度控制的模式（通常是 `locomotion`）。先确认[运动模式](./groups-and-policies.md)和[速度控制权](./control-authority.md)。速度单位为 x/y：m/s、yaw：rad/s。
 
 先完成[示例环境准备](./index.md)。原生示例从 `latentos_sdk_example` 根目录运行，`$CLIENT` 为连接配置绝对路径；ROS 示例需保持驱动运行。

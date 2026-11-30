@@ -1,5 +1,11 @@
 # ROS 2 接口参考
 
+:::info[SDK 版本适用说明]
+
+本页服务和消息按 SDK 1.2.1 展示。SDK 1.2.2 起移除 `motion/acquire_control`、`motion/release_control` 及对应服务类型和 `ControlAuthorityOptions` 消息；SDK 1.2.3 起再移除 `motion/query_control_authority`、`QueryControlAuthority` 服务类型及 `ControlAuthorityState`、`ControlAuthorityResult` 消息。`motion/velocity_command`、遥控速度开关和速度平滑接口保留；新版无需申请、续租或释放控制权。详见[版本差异与使用流程](../examples/control-authority.md)。
+
+:::
+
 ## 接口信息
 
 | 项目 | 内容 |

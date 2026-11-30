@@ -4,6 +4,12 @@ sidebar_label: 运动控制（Motion）
 
 # Motion API
 
+:::info[SDK 版本适用说明]
+
+下表保留 SDK 1.2.1 接口。SDK 1.2.2 起移除 `AcquireControl` / `ReleaseControl`，`SendVelocity` 无需先获取控制权；SDK 1.2.3 起再移除 `QueryControlAuthority`、控制权相关类型和 `control_authority.h`。`SendVelocity`、遥控速度开关和速度平滑接口保留。详见[版本差异与使用流程](../../examples/control-authority.md)。
+
+:::
+
 ## 模块信息
 
 | 项目 | 内容 |

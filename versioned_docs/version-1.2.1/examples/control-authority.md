@@ -3,6 +3,24 @@ import TabItem from '@theme/TabItem';
 
 # 速度控制权
 
+:::info[SDK 1.2.2 / 1.2.3 版本差异]
+
+本页下方的租约流程、接口、类型和示例适用于 **SDK 1.2.1**。使用新版 SDK 时，请按下表调整；C++、Python 和 ROS 2 同步变更。
+
+| SDK 版本 | 获取与释放控制权 | 查询控制权信息 | 发送速度的方式 |
+| --- | --- | --- | --- |
+| 1.2.1 | 提供 `AcquireControl` / `ReleaseControl` | 提供 `QueryControlAuthority` | 先获取控制权，SDK 自动续租，结束时释放 |
+| 1.2.2 | 已移除，不再使用租约机制 | 仍提供 `QueryControlAuthority`，但不再有租约剩余时间 `lease_remaining_ms` | 直接周期调用 `SendVelocity`，无需获取、续租或释放 |
+| 1.2.3 及以后 | 已移除 | 已移除 `QueryControlAuthority` 及相关控制权类型和 `ControlAuthorityClient` | 直接周期调用 `SendVelocity`，无需查询控制权 |
+
+Python 对应接口为 `acquire_control`、`release_control` 和 `query_control_authority`。ROS 2 对应服务为 `motion/acquire_control`、`motion/release_control`、`motion/query_control_authority`；前两个从 1.2.2 起移除，查询服务从 1.2.3 起移除，相关消息和服务类型也随之移除。
+
+**SDK 1.2.2 / 1.2.3 的使用顺序：关闭 SBUS / F710 遥控速度输入 → 确认关闭成功 → 按控制周期持续发送速度。** `SetRemoteVelocityControl`、速度平滑和运动模式等接口的用法不受此次调整影响。
+
+升级时请使用与机器人端配套的 SDK、ROS 驱动、消息包和示例包。下面的 1.2.1 示例保留用于旧版交付物查阅。
+
+:::
+
 为了避免多个 SDK 客户端抢占，发送速度前必须先申请租约。控制权仅约束速度输入，暂不控制其他，例如运动模式切换。
 
 先完成[示例环境准备](./index.md)。原生示例从 `latentos_sdk_example` 根目录运行，`$CLIENT` 为连接配置绝对路径；ROS 示例需保持驱动运行。
