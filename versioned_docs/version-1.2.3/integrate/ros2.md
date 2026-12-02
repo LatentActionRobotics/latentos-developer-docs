@@ -56,4 +56,4 @@ ros2 run latentos_ros_examples_cpp query_motion_state
 
 数据 Topic 的 `header.stamp` 通常是驱动本机接收时间，原始时间字段另行保留，`frame_id` 为空；整机 `status/global` 的 header 是 ROS 发布时间。坐标系按实际安装解释。
 
-同一驱动下的节点共享 SDK 会话与速度控制权。结束速度控制需显式释放，详见[速度控制权](../examples/control-authority.md)。接口名称、服务类型和返回判断见[ROS 2 接口参考](../api/ros2.md)。
+同一驱动下的节点共享 SDK 会话。接口名称、服务类型和返回判断见[ROS 2 接口参考](../api/ros2.md)。

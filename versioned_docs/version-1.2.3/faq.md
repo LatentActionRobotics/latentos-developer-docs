@@ -107,12 +107,6 @@ sudo apt-get install libgstrtspserver-1.0-0
 
 不要随意加 `--skip-system-check`，除非你明确知道本机已经具备这些库。
 
-## 发速度时报未持有控制权
-
-此条适用于 SDK 1.2.1。SDK 1.2.2 起已取消获取、释放控制权及租约机制；SDK 1.2.3 起也移除了控制权查询。新版无需执行下述申请和释放操作，确认遥控速度输入已关闭、运动模式允许速度控制后直接周期发送。详见[版本差异](./examples/control-authority.md)。
-
-
-同一客户端先申请控制权，确认成功后持续发速度，结束时释放。其他 SDK 持有租约或 SBUS 有有效速度时申请可能失败。查询失败不能当作无人控制。详见[速度控制权](./examples/control-authority.md)。
 
 ## ROS 接口或数据不可用
 

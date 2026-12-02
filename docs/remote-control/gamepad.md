@@ -24,7 +24,7 @@ sidebar_label: 手柄
 | Logitech + HUP | 开启速度平滑 | 默认开启 |
 | Logitech + HDOWN | 关闭速度平滑 | 导航规划速度时可使用 |
 
-使用 SDK 发送速度前，如另外开启带屏遥控器，也需要关闭遥控器的速度输入，再由 SDK 申请控制权，具体步骤见[速度控制权](../examples/control-authority.md)。
+使用 SDK 发送速度前，需要关闭遥控速度输入并确认成功，再按周期持续发送速度。详见[发送速度](../examples/send-velocity.md)。
 
 ## 策略切换
 

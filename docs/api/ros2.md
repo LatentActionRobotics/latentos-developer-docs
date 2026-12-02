@@ -32,9 +32,6 @@
 
 | 服务 | 类型 | 请求字段 | 响应字段 |
 | --- | --- | --- | --- |
-| `motion/query_control_authority` | `QueryControlAuthority` | `int32 timeout_ms = 1000` | `ControlAuthorityResult result` |
-| `motion/acquire_control` | `AcquireControl` | `ControlAuthorityOptions options` | `ControlAuthorityResult result` |
-| `motion/release_control` | `ReleaseControl` | `ControlAuthorityOptions options` | `ControlAuthorityResult result` |
 | `motion/query_state` | `QueryMotionState` | `int32 timeout_ms = 1000`<br />`string request_id` | `MotionState state` |
 | `motion/query_policy_snapshot` | `QueryPolicySnapshot` | `int32 timeout_ms = 1000`<br />`string request_id` | `PolicySnapshot snapshot` |
 | `motion/query_policy_operation` | `QueryPolicyOperation` | `string operation_id`<br />`MotionCommandOptions options` | `MotionCommandResult result` |
@@ -126,13 +123,6 @@
 | `expected_group` | `string` | 空 | 可选的当前组前置条件 |
 | `command_id` | `string` | 空 | 命令标识 |
 
-### ControlAuthorityOptions
-
-| 字段 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `timeout_ms` | `int32` | 1000 | SDK 等待应答超时，ms |
-| `lease_ms` | `int32` | 1800 | 申请租期，范围 600–10000 ms，驱动中的 SDK 自动续租 |
-| `request_id` | `string` | 空 | 相同客户端和参数重试时复用的请求 ID |
 
 ### PowerControlOptions
 
@@ -147,8 +137,8 @@
 
 | 场景 | 约定 |
 | --- | --- |
-| 速度控制 | 先设置 remote=3、enabled=false 关闭 SBUS 和 F710，再申请控制权，按控制周期发布速度，结束显式释放；x/y 为 m/s、yaw 为 rad/s |
-| 共享驱动 | 同一驱动下的 ROS 节点共用 SDK 控制身份；节点退出不会停止驱动续租。驱动不自动申请控制权，也不重发速度或补发停止速度 |
+| 速度控制 | 先设置 remote=3、enabled=false 关闭 SBUS 和 F710 并确认成功，再按控制周期发布速度；x/y 为 m/s、yaw 为 rad/s |
+| 共享驱动 | 同一驱动下的 ROS 节点共享 SDK 会话；驱动不重发速度或补发停止速度 |
 | 整机缓存 | 保持 status/global 的 ROS 订阅才能持续接收机端状态；QueryStatus 不更新缓存，GetLatestStatus 不主动取新状态 |
 | 整机事件 | 通过服务显式订阅、取出、退订；多个程序共用驱动中的一个队列，取出会消费事件，退订也影响其他使用者；事件不回放已有故障 |
 | 休眠 | hardware_interface 必须已稳定处于 passive，且无组切换；Accepted 只表示已发送延迟约 10 秒休眠指令，不代表 PMU ACK 或已休眠 |

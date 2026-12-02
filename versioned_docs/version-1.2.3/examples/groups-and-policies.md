@@ -55,10 +55,9 @@ locomotion → passive / sit_down / motion_tracking
 上电后走到可发速度：
 
 ```text
-standby → stand → locomotion default → 申请速度控制权 → 持续发送速度
+standby → stand → locomotion default → 持续发送速度
 ```
 
-**自 SDK 1.2.2 起** 不再需要上述“申请速度控制权”步骤；关闭遥控速度输入后直接持续发送速度。SDK 1.2.3 起也不再查询控制权，详见[版本差异](./control-authority.md)。
 
 可用 `QueryMotionControlState` 查看 `current_group` / `target_group` / `is_transitioning`。
 

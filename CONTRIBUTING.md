@@ -16,19 +16,19 @@
 
 ## 文档版本
 
-导航栏右侧可以切换版本。默认打开的是 `versions.json` 里的第一项（当前已发布 **1.2.0**）。`docs/` 是尚未发布的下一版，导航里显示为 **1.2.1**。
+导航栏右侧可以切换版本。默认打开的是 `versions.json` 里的第一项（当前已发布 **1.2.3**）。`docs/` 是尚未发布的下一版，导航里显示为 **1.3.0**。
 
 | 要改的版本 | 改哪里 |
 | --- | --- |
 | 1.3.0（未发布） | `docs/`、`sidebars.ts` |
-| 1.2.1（已发布） | `versioned_docs/version-1.2.1/`、`versioned_sidebars/version-1.2.1-sidebars.json` |
+| 1.2.3（已发布） | `versioned_docs/version-1.2.3/`、`versioned_sidebars/version-1.2.3-sidebars.json` |
 | 1.2.0（已发布） | `versioned_docs/version-1.2.0/`、`versioned_sidebars/version-1.2.0-sidebars.json` |
 | 1.1.0（已发布） | `versioned_docs/version-1.1.0/`、`versioned_sidebars/version-1.1.0-sidebars.json` |
 
 发布当前未发布版本（以 1.3.0 为例）：
 
 1. 确认 `docs/` 已经是要发布的该版本内容。
-2. 执行 `npm run docs:version -- 1.2.1`。这会把当时的 `docs/` 冻结到 `versioned_docs/version-1.2.1/`，并把它设为站点默认版本。
+2. 执行 `npm run docs:version -- 1.2.3`。这会把当时的 `docs/` 冻结到 `versioned_docs/version-1.2.3/`，并把它设为站点默认版本。
 3. 把 `docusaurus.config.ts` 里 `versions.current.label` 改成下一个未发布版本号。不改的话，下拉框里会同时出现两个相同版本号。
 4. 之后继续在 `docs/` 写下一版。已发布版本的小修订，直接改对应的 `versioned_docs/version-<版本>/`。
 

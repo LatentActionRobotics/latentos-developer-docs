@@ -41,8 +41,6 @@ const config: Config = {
         docs: {
           routeBasePath: '/',
           sidebarPath: './sidebars.ts',
-          editUrl:
-            'https://github.com/LatentActionRobotics/latentos-developer-docs/tree/main/',
           // versions.json 第一项是已发布的默认版本。docs/ 是下一版（未发布）。
           versions: {
             current: {
@@ -51,8 +49,8 @@ const config: Config = {
               banner: 'unreleased',
               noIndex: true,
             },
-            '1.2.1': {
-              label: '1.2.1',
+            '1.2.3': {
+              label: '1.2.3',
               path: '',
               banner: 'none',
               badge: false,

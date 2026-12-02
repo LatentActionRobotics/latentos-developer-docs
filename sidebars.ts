@@ -23,7 +23,6 @@ const sidebars: SidebarsConfig = {
           {type: 'category', label: '运动控制', items: [
             'examples/groups-and-policies', 'examples/switch-group',
             'examples/query-motion-state', 'examples/policy-snapshot',
-            'examples/control-authority', 'examples/send-velocity',
           ]},
           'examples/telemetry',
           {type: 'category', label: '电源与电池', items: [
@@ -35,7 +34,6 @@ const sidebars: SidebarsConfig = {
         {type: 'category', label: 'API 参考', items: [
           {type: 'category', label: 'C++', items: [
             'api/cpp/index', 'api/cpp/core', 'api/cpp/device-info',
-            'api/cpp/robot-status', 'api/cpp/motion', 'api/cpp/control-authority',
             'api/cpp/telemetry', 'api/cpp/power', 'api/cpp/camera',
             'api/cpp/low-level', 'api/cpp/nav',
           ]},

@@ -4,12 +4,6 @@ sidebar_label: 功能指南概述
 
 # 功能指南概述
 
-:::info[SDK 版本适用说明]
-
-此文档版本同时提供 SDK 1.2.2 / 1.2.3 的速度控制差异说明：1.2.2 起不再获取、释放控制权，1.2.3 起不再查询控制权信息；其余内容继续按原章节查阅。新版的使用流程见[速度控制权](./control-authority.md)。
-
-:::
-
 这里按任务组织使用流程和示例命令。方法签名、类型与枚举集中在[API 参考](../api/cpp/index.md)。首次使用先运行[第一个示例](../getting-started/first-example.md)。
 
 ## 示例环境准备
@@ -40,7 +34,6 @@ core 模块默认包含；其他模块按已安装 CMake package 编译，未安
 | [运动模式与策略切换](./switch-group.md) | `switch_group`、`switch_policy` |
 | [运动状态](./query-motion-state.md) | `query_motion_state` |
 | [策略快照](./policy-snapshot.md) | `query_policy_snapshot` |
-| [速度控制权](./control-authority.md) | `query_control_authority`、`acquire_control`、`release_control` |
 | [发送速度与输入设置](./send-velocity.md) | `send_velocity`、`is_velocity_smoothing`、`set_remote_velocity_control` |
 | [遥测数据](./telemetry.md) | `get_imu` / `subscribe_imu`、`get_gnss` / `subscribe_gnss` |
 | [电源与电池](./battery.md) | `get_battery` / `subscribe_battery`、`get_power_*` / `subscribe_power_*`、`power_control` |

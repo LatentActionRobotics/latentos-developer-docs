@@ -63,7 +63,6 @@
                 "examples/switch-group",
                 "examples/query-motion-state",
                 "examples/policy-snapshot",
-                "examples/control-authority",
                 "examples/send-velocity"
               ]
             },
@@ -94,7 +93,6 @@
                 "api/cpp/device-info",
                 "api/cpp/robot-status",
                 "api/cpp/motion",
-                "api/cpp/control-authority",
                 "api/cpp/telemetry",
                 "api/cpp/power",
                 "api/cpp/camera",

@@ -55,7 +55,7 @@ locomotion → passive / sit_down / motion_tracking
 上电后走到可发速度：
 
 ```text
-standby → stand → locomotion default → 申请速度控制权 → 持续发送速度
+standby → stand → locomotion default → 持续发送速度
 ```
 
 可用 `QueryMotionControlState` 查看 `current_group` / `target_group` / `is_transitioning`。

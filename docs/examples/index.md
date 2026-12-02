@@ -34,7 +34,6 @@ core 模块默认包含；其他模块按已安装 CMake package 编译，未安
 | [运动模式与策略切换](./switch-group.md) | `switch_group`、`switch_policy` |
 | [运动状态](./query-motion-state.md) | `query_motion_state` |
 | [策略快照](./policy-snapshot.md) | `query_policy_snapshot` |
-| [速度控制权](./control-authority.md) | `query_control_authority`、`acquire_control`、`release_control` |
 | [发送速度与输入设置](./send-velocity.md) | `send_velocity`、`is_velocity_smoothing`、`set_remote_velocity_control` |
 | [遥测数据](./telemetry.md) | `get_imu` / `subscribe_imu`、`get_gnss` / `subscribe_gnss` |
 | [电源与电池](./battery.md) | `get_battery` / `subscribe_battery`、`get_power_*` / `subscribe_power_*`、`power_control` |

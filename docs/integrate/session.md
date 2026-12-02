@@ -56,6 +56,6 @@ with Session(SdkOptions(client_config_path="config/client.yaml")) as session:
 
 ## ROS 2
 
-ROS 应用连接驱动提供的接口。Session 由驱动持有，只有驱动需要 `client.yaml`。一个驱动对应一个 SDK 控制客户端，同一驱动下的 ROS 节点共享速度控制租约；节点退出后驱动仍可能继续续租，任务结束应显式释放。
+ROS 应用连接驱动提供的接口。Session 由驱动持有，只有驱动需要 `client.yaml`；同一驱动下的节点共享 SDK 会话。
 
-详见[ROS 2 接入](./ros2.md)和[速度控制权](../examples/control-authority.md)。
+详见[ROS 2 接入](./ros2.md)和[发送速度](../examples/send-velocity.md)。

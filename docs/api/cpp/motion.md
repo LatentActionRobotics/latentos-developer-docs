@@ -10,10 +10,10 @@ sidebar_label: 运动控制（Motion）
 | --- | --- |
 | 所属模块 | `motion` |
 | 客户端头文件 | `<latentos/sdk/motion/motion_client.h>` |
-| 数据与辅助头文件 | `<latentos/sdk/motion/types.h>`<br />`<latentos/sdk/motion/codes.h>`<br />`<latentos/sdk/motion/control_authority.h>` |
+| 数据与辅助头文件 | `<latentos/sdk/motion/types.h>`<br />`<latentos/sdk/motion/codes.h>` |
 | 客户端命名空间 | `latentos::sdk::motion` |
 | 类 | `latentos::sdk::motion::MotionClient` |
-| 数据类型命名空间 | `latentos::sdk`；控制权类型位于 `latentos::sdk::motion`，见[控制权 API](./control-authority.md) |
+| 数据类型命名空间 | `latentos::sdk` |
 | CMake package | `latentos_sdk_motion` |
 | 链接 target | `latentos::sdk_motion` |
 
@@ -32,10 +32,7 @@ sidebar_label: 运动控制（Motion）
 | `IsVelocitySmoothing(int timeout_ms = 1000)` | `bool` | 查询速度平滑开关；false 为关闭，查询失败抛异常 |
 | `SetVelocitySmoothing(bool enabled, CommandOptions options)` | `CommandResult` | 设置速度平滑开关 |
 | `SetRemoteVelocityControl(bool enabled, CommandOptions options = {}, int remote = 2)` | `CommandResult` | 设置遥控速度输入；remote 为 1=SBUS、2=F710、3=两者 |
-| `QueryControlAuthority(int timeout_ms = 1000)` | `ControlAuthorityResult` | 查询速度控制来源与租约 |
-| `AcquireControl(ControlAuthorityOptions options = {})` | `ControlAuthorityResult` | 申请速度控制权，SDK 自动续租 |
-| `ReleaseControl(ControlAuthorityOptions options = {})` | `ControlAuthorityResult` | 释放当前客户端持有的速度控制权 |
-| `SendVelocity(double x, double y, double yaw)` | `void` | 发送一帧速度；x/y 为 m/s，yaw 为 rad/s，须先取得控制权并持续发送 |
+| `SendVelocity(double x, double y, double yaw)` | `void` | 发送一帧速度；x/y 为 m/s，yaw 为 rad/s，需按控制周期持续发送 |
 | `VelocityCandidateTopic() const` | `std::string` | 读取 SDK 速度发布 Topic 元数据，不能修改发送目标 |
 
 ### 辅助函数
@@ -209,7 +206,7 @@ sidebar_label: 运动控制（Motion）
 | --- | --- |
 | 策略名称 | 切换使用 policy_name；规则见[Group 与 Policy](../../examples/groups-and-policies.md) |
 | 命令结果 | 分别检查 ok、accepted、completed 和结果码；仅收到回复不代表动作完成 |
-| 速度输入 | 先关闭 SBUS / F710，再申请控制权，按周期发送速度，任务结束释放；详见[速度控制权](../../examples/control-authority.md) |
+| 速度输入 | 先关闭 SBUS / F710 遥控速度输入并确认成功，再按周期持续发送速度 |
 | 遥控启停 | remote 默认 2，仅设置 F710；3 分别设置两路，只有两者均应答成功才整体成功 |
 | 策略快照 | 查询失败时空列表不代表无策略；从 loaded_policies 选择策略，仍需满足切换条件 |
 

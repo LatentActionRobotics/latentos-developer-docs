@@ -53,21 +53,8 @@ Python 模块、字段与单位复用 C++；以下按类列出接口、参数、
 | `is_velocity_smoothing(timeout_ms: int = 1000)` | `bool` | 查询速度平滑开关；false 为关闭，查询失败抛出异常 |
 | `set_velocity_smoothing(enabled: bool, options: Optional[CommandOptions] = None)` | `CommandResult` | 设置速度平滑开关 |
 | `set_remote_velocity_control(enabled: bool, options: Optional[CommandOptions] = None, remote: int = 2)` | `CommandResult` | 设置遥控速度输入；remote 为 1=SBUS、2=F710、3=两者 |
-| `query_control_authority(timeout_ms: int = 1000)` | `ControlAuthorityResult` | 查询速度控制来源与租约 |
-| `acquire_control(options: Optional[ControlAuthorityOptions] = None)` | `ControlAuthorityResult` | 申请速度控制权，SDK 自动续租 |
-| `release_control(options: Optional[ControlAuthorityOptions] = None)` | `ControlAuthorityResult` | 释放当前客户端持有的速度控制权 |
-| `send_velocity(x: float, y: float, yaw: float)` | `None` | 发送一帧速度；x/y 为 m/s，yaw 为 rad/s，须先取得控制权并持续发送 |
+| `send_velocity(x: float, y: float, yaw: float)` | `None` | 发送一帧速度；x/y 为 m/s，yaw 为 rad/s，需按控制周期持续发送 |
 | `velocity_candidate_topic()` | `str` | 读取 SDK 速度发布 Topic 元数据，不能修改发送目标 |
-
-### ControlAuthorityClient
-
-| 接口与参数 | 返回类型 | 说明 |
-| --- | --- | --- |
-| `ControlAuthorityClient(session: Session)` | — | 使用共享 Session 创建客户端 |
-| `query_control_authority(timeout_ms: int = 1000)` | `ControlAuthorityResult` | 查询速度控制来源与租约 |
-| `acquire_control(options: Optional[ControlAuthorityOptions] = None)` | `ControlAuthorityResult` | 申请速度控制权，SDK 自动续租 |
-| `release_control(options: Optional[ControlAuthorityOptions] = None)` | `ControlAuthorityResult` | 释放当前客户端持有的速度控制权 |
-| `send_velocity(x: float, y: float, yaw: float)` | `None` | 发送一帧速度；x/y 为 m/s，yaw 为 rad/s，须先取得控制权并持续发送 |
 
 
 ## latentos_sdk.telemetry
@@ -155,7 +142,7 @@ Python 返回对象的字段名称和含义与对应 C++ 类型一致。各类�
 | 模块 | 字段表 |
 | --- | --- |
 | core | [连接配置](./cpp/core.md#sdkoptions)、[设备信息](./cpp/device-info.md)、[整机状态](./cpp/robot-status.md) |
-| motion | [命令、状态及策略快照](./cpp/motion.md#commandoptions)、[速度控制权](./cpp/control-authority.md) |
+| motion | [命令、状态及策略快照](./cpp/motion.md#commandoptions) |
 | telemetry | [IMU 与 GNSS](./cpp/telemetry.md#imustate) |
 | power | [电池、电源状态及控制结果](./cpp/power.md#batterystatus) |
 | camera | [相机能力与异步状态](./cpp/camera.md#cameracapabilities) |

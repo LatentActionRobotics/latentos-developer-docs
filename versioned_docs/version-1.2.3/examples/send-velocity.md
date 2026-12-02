@@ -3,19 +3,13 @@ import TabItem from '@theme/TabItem';
 
 # 发送速度
 
-:::info[SDK 版本适用说明]
-
-SDK 1.2.2 起，发送速度不再需要获取或释放控制权；SDK 1.2.3 起也不再提供控制权查询。关闭 SBUS / F710 遥控速度输入并确认成功后，直接周期调用 `SendVelocity` / `send_velocity`，ROS 2 仍使用 `motion/velocity_command`。下文涉及申请、释放的流程和示例说明适用于 SDK 1.2.1；新版请使用配套示例包。详见[版本差异](./control-authority.md)。
-
-:::
-
-控制机器人前后左右移动和转向，机器人应已进入允许速度控制的模式（通常是 `locomotion`）。先确认[运动模式](./groups-and-policies.md)和[速度控制权](./control-authority.md)。速度单位为 x/y：m/s、yaw：rad/s。
+控制机器人前后左右移动和转向，机器人应已进入允许速度控制的模式（通常是 `locomotion`）。先确认[运动模式](./groups-and-policies.md)，发送前需关闭遥控速度输入并确认成功。速度单位为 x/y：m/s、yaw：rad/s。
 
 先完成[示例环境准备](./index.md)。原生示例从 `latentos_sdk_example` 根目录运行，`$CLIENT` 为连接配置绝对路径；ROS 示例需保持驱动运行。
 
 ## send_velocity
 
-关闭遥控速度后，申请控制权，约 10Hz 发 10 帧 SE2 速度，结束时释放控制权。需先切到 `locomotion`。示例自身完成申请和释放，无需预先运行 `acquire_control`；同一 ROS 驱动下的其他节点也会共用这份控制权。
+关闭 SBUS / F710 遥控速度输入并确认成功，切到 `locomotion` 后，约 10Hz 发送 10 帧 SE2 速度。
 
 | 参数              | 必选 | 默认                                  | 作用             |
 | ----------------- | ---- | ------------------------------------- | ---------------- |
@@ -96,7 +90,7 @@ ros2 run latentos_ros_examples_py is_velocity_smoothing
 
 ## set_remote_velocity_control
 
-设置遥控速度控制权，用于 SBUS / F710 与 SDK 速度输入之间的切换。
+设置遥控速度输入，用于 SBUS / F710 与 SDK 速度输入之间的切换。
 
 | 目标 | SDK 参数 | 作用 |
 | --- | --- | --- |
@@ -144,4 +138,3 @@ ros2 run latentos_ros_examples_py set_remote_velocity_control --ros-args -p remo
 ## 相关文档
 
 - [Motion API](../api/cpp/motion.md)
-- [速度控制权](./control-authority.md)
